@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = $"Hata {ViewData["Kod"]}";
+}
+
+<div class="text-center py-5">
+    <h1 class="display-4 text-success">@ViewData["Kod"]</h1>
+    <p class="lead">@ViewData["Mesaj"]</p>
+    <a class="btn btn-outline-success" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+</div>
