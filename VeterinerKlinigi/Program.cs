@@ -1,18 +1,36 @@
 // Veteriner Kliniği Randevu ve Hasta Takip Sistemi - uygulama giriş noktası
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinigi.Data;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Veritabanı: EF Core + SQLite. Bağlantı dizesi appsettings.json'daki
+// "DefaultConnection" değeridir (SQLite dosyası; parola içermez).
+var baglantiDizesi = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("'DefaultConnection' bağlantı dizesi bulunamadı.");
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlite(baglantiDizesi));
+
+// Geliştirme ortamında EF Core hatalarını ve bekleyen migration'ları gösterir
+builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // MVC (controller + view) servisleri
 builder.Services.AddControllersWithViews();
 
 // İlerleyen adımlarda eklenecekler:
-// - ApplicationDbContext (EF Core + SQLite, bağlantı dizesi: "DefaultConnection")
 // - ASP.NET Core Identity ve roller (Admin, Veteriner, Uye)
 // - Servis katmanı (RandevuService vb.)
 // - MCP sunucusu (ModelContextProtocol.AspNetCore)
 
 var app = builder.Build();
 
-if (!app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
+{
+    // Uygulanmamış migration varsa tarayıcıdan uygulanabilmesini sağlar
+    app.UseMigrationsEndPoint();
+}
+else
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
