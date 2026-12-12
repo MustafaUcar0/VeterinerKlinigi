@@ -48,3 +48,109 @@ Veritabanı Entity Framework Core (code-first) ile oluşturulacaktır. Modeller 
 - Veteriner kaydı, isteğe bağlı olarak bir kullanıcı hesabına bağlanır.
 
 **Sabit değerler (enum):** Randevu durumu (Bekliyor, Onaylandı, Reddedildi, Tamamlandı, İptal Edildi), hayvan türü ve cinsiyet.
+
+## ER Diyagramı
+
+Aşağıdaki diyagram `Models` klasöründeki sınıflardan ve `Data/ApplicationDbContext.cs` dosyasındaki Fluent API ilişkilerinden hazırlanmıştır. Identity'nin kendi tabloları (AspNetRoles vb.) gösterilmemiştir; çoka-çok ilişkiler veritabanında `VeterinerUzmanliklari` ve `VeterinerHizmetleri` ara tablolarıyla tutulur.
+
+```mermaid
+erDiagram
+    ApplicationUser ||--o{ EvcilHayvan : "sahibidir"
+    ApplicationUser |o--o| Veteriner : "hesabıdır"
+    EvcilHayvan ||--o{ AsiKaydi : "aşı kaydı"
+    EvcilHayvan ||--o{ Randevu : "randevu alır"
+    Hizmet ||--o{ Randevu : "verilir"
+    Veteriner ||--o{ Randevu : "randevuya bakar"
+    Veteriner ||--o{ Musaitlik : "müsaitlik"
+    Veteriner }o--o{ UzmanlikAlani : "uzmanlık"
+    Veteriner }o--o{ Hizmet : "verebilir"
+    Randevu ||--o| MuayeneNotu : "muayene notu"
+
+    ApplicationUser {
+        string Id PK
+        string Ad
+        string Soyad
+        string Email
+        DateTime KayitTarihi
+    }
+    EvcilHayvan {
+        int Id PK
+        string Ad
+        HayvanTuru Tur
+        string Irk
+        Cinsiyet Cinsiyet
+        DateOnly DogumTarihi
+        decimal Kilo
+        string Notlar
+        string SahipId FK
+    }
+    Veteriner {
+        int Id PK
+        string Ad
+        string Soyad
+        string Unvan
+        string Telefon
+        string Eposta
+        string Biyografi
+        bool Aktif
+        string KullaniciId FK
+    }
+    UzmanlikAlani {
+        int Id PK
+        string Ad UK
+        string Aciklama
+    }
+    Hizmet {
+        int Id PK
+        string Ad UK
+        string Aciklama
+        int SureDakika
+        decimal Ucret
+        bool Aktif
+    }
+    Musaitlik {
+        int Id PK
+        int VeterinerId FK
+        DayOfWeek Gun
+        TimeOnly BaslangicSaati
+        TimeOnly BitisSaati
+    }
+    CalismaSaati {
+        int Id PK
+        DayOfWeek Gun UK
+        TimeOnly AcilisSaati
+        TimeOnly KapanisSaati
+        bool Kapali
+    }
+    Randevu {
+        int Id PK
+        int EvcilHayvanId FK
+        int HizmetId FK
+        int VeterinerId FK
+        DateTime BaslangicZamani
+        DateTime BitisZamani
+        RandevuDurumu Durum
+        string UyeNotu
+        string RedNedeni
+        DateTime OlusturulmaTarihi
+    }
+    MuayeneNotu {
+        int Id PK
+        int RandevuId FK
+        string Teshis
+        string Tedavi
+        string Recete
+        decimal OlculenKilo
+        DateTime OlusturulmaTarihi
+    }
+    AsiKaydi {
+        int Id PK
+        int EvcilHayvanId FK
+        string AsiAdi
+        DateOnly UygulamaTarihi
+        DateOnly SonrakiDozTarihi
+        string Notlar
+    }
+```
+
+`CalismaSaati` tablosu kliniğin genel çalışma saatlerini tutar ve başka bir tabloya bağlı değildir.
