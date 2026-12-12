@@ -1,6 +1,7 @@
 // Veteriner Kliniği Randevu ve Hasta Takip Sistemi - uygulama giriş noktası
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,9 +19,11 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 // MVC (controller + view) servisleri
 builder.Services.AddControllersWithViews();
 
+// Servis katmanı: MVC, REST API ve MCP aynı servisi kullanır
+builder.Services.AddScoped<IRandevuService, RandevuService>();
+
 // İlerleyen adımlarda eklenecekler:
 // - ASP.NET Core Identity ve roller (Admin, Veteriner, Uye)
-// - Servis katmanı (RandevuService vb.)
 // - MCP sunucusu (ModelContextProtocol.AspNetCore)
 
 var app = builder.Build();
