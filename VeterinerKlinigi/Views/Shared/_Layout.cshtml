@@ -27,7 +27,22 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Hakkimizda">Hakkımızda</a>
                         </li>
-                        @* Hizmetler, Veterinerler, Randevularım, Evcil Hayvanlarım menüleri ilgili modüllerle eklenecek *@
+                        @if (User.IsInRole(Roller.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Create">Randevu Al</a>
+                            </li>
+                        }
+                        @if (User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Yonetim">Randevu Yönetimi</a>
+                            </li>
+                        }
+                        @* Hizmetler, Veterinerler, Evcil Hayvanlarım menüleri ilgili modüllerle eklenecek *@
                     </ul>
                     @* Giriş / Kayıt bağlantıları Identity eklendiğinde buraya gelecek *@
                 </div>
