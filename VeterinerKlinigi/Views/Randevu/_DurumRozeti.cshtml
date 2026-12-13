@@ -1,0 +1,21 @@
+@using VeterinerKlinigi.Models.Enums
+@model RandevuDurumu
+@{
+    var sinif = Model switch
+    {
+        RandevuDurumu.Bekliyor => "bg-warning text-dark",
+        RandevuDurumu.Onaylandi => "bg-success",
+        RandevuDurumu.Reddedildi => "bg-danger",
+        RandevuDurumu.Tamamlandi => "bg-primary",
+        _ => "bg-secondary"
+    };
+    var metin = Model switch
+    {
+        RandevuDurumu.Bekliyor => "Bekliyor",
+        RandevuDurumu.Onaylandi => "Onaylandı",
+        RandevuDurumu.Reddedildi => "Reddedildi",
+        RandevuDurumu.Tamamlandi => "Tamamlandı",
+        _ => "İptal Edildi"
+    };
+}
+<span class="badge @sinif">@metin</span>
