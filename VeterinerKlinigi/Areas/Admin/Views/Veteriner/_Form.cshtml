@@ -1,0 +1,77 @@
+@model VeterinerFormViewModel
+@* Create ve Edit sayfalarının ortak form alanları *@
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="row">
+    <div class="col-sm-4 mb-3">
+        <label asp-for="Unvan" class="form-label"></label>
+        <input asp-for="Unvan" class="form-control" />
+        <span asp-validation-for="Unvan" class="text-danger"></span>
+    </div>
+    <div class="col-sm-4 mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger"></span>
+    </div>
+    <div class="col-sm-4 mb-3">
+        <label asp-for="Soyad" class="form-label"></label>
+        <input asp-for="Soyad" class="form-control" />
+        <span asp-validation-for="Soyad" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Telefon" class="form-label"></label>
+        <input asp-for="Telefon" class="form-control" />
+        <span asp-validation-for="Telefon" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Eposta" class="form-label"></label>
+        <input asp-for="Eposta" type="email" class="form-control" />
+        <span asp-validation-for="Eposta" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Biyografi" class="form-label"></label>
+    <textarea asp-for="Biyografi" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Biyografi" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">@Html.DisplayNameFor(m => m.SeciliHizmetIdleri)</label>
+    @if (!Model.Hizmetler.Any())
+    {
+        <div class="text-muted small">Önce Hizmetler bölümünden hizmet ekleyin.</div>
+    }
+    @foreach (var h in Model.Hizmetler)
+    {
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="SeciliHizmetIdleri" value="@h.Value"
+                   id="hizmet-@h.Value" checked="@Model.SeciliHizmetIdleri.Contains(int.Parse(h.Value))" />
+            <label class="form-check-label" for="hizmet-@h.Value">@h.Text</label>
+        </div>
+    }
+</div>
+
+<div class="mb-3">
+    <label class="form-label">@Html.DisplayNameFor(m => m.SeciliUzmanlikIdleri)</label>
+    @foreach (var u in Model.UzmanlikAlanlari)
+    {
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="SeciliUzmanlikIdleri" value="@u.Value"
+                   id="uzmanlik-@u.Value" checked="@Model.SeciliUzmanlikIdleri.Contains(int.Parse(u.Value))" />
+            <label class="form-check-label" for="uzmanlik-@u.Value">@u.Text</label>
+        </div>
+    }
+    <input asp-for="YeniUzmanliklar" class="form-control mt-2" placeholder="Cerrahi, Dahiliye" />
+    <label asp-for="YeniUzmanliklar" class="form-text"></label>
+    <span asp-validation-for="YeniUzmanliklar" class="text-danger"></span>
+</div>
+
+<div class="form-check mb-3">
+    <input asp-for="Aktif" class="form-check-input" />
+    <label asp-for="Aktif" class="form-check-label"></label>
+</div>
