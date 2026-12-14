@@ -1,0 +1,126 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Reflection
+@model EvcilHayvan
+@{
+    ViewData["Title"] = Model.Ad;
+    var asilar = Model.AsiKayitlari.OrderByDescending(a => a.UygulamaTarihi).ToList();
+    var randevular = Model.Randevular.OrderByDescending(r => r.BaslangicZamani).ToList();
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+@functions {
+    // Enum değerinin [Display(Name = ...)] adını döndürür (ör. Disi -> "Dişi").
+    private static string EnumAdi(Enum deger) =>
+        deger.GetType().GetField(deger.ToString())?.GetCustomAttribute<DisplayAttribute>()?.Name
+        ?? deger.ToString();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@Model.Ad</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Tur)</dt>
+            <dd class="col-sm-9">@EnumAdi(Model.Tur)</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Irk)</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Irk) ? "-" : Model.Irk)</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Cinsiyet)</dt>
+            <dd class="col-sm-9">@EnumAdi(Model.Cinsiyet)</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.DogumTarihi)</dt>
+            <dd class="col-sm-9">@Model.DogumTarihi.ToString("dd.MM.yyyy") (@Model.Yas yaş)</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Kilo)</dt>
+            <dd class="col-sm-9">@Model.Kilo.ToString("N2")</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Notlar)</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Notlar) ? "-" : Model.Notlar)</dd>
+        </dl>
+    </div>
+</div>
+
+<h2 class="h5 mb-2"><i class="bi bi-shield-check text-success"></i> Aşı Kayıtları</h2>
+@if (!asilar.Any())
+{
+    <p class="text-muted">Henüz aşı kaydı yok.</p>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th>Aşı</th>
+                    <th>Uygulama Tarihi</th>
+                    <th>Sonraki Doz</th>
+                    <th>Notlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in asilar)
+                {
+                    <tr>
+                        <td>@a.AsiAdi</td>
+                        <td>@a.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            @if (a.SonrakiDozTarihi is DateOnly sonraki)
+                            {
+                                <span class="@(sonraki < bugun ? "text-danger fw-semibold" : "")">@sonraki.ToString("dd.MM.yyyy")</span>
+                            }
+                            else
+                            {
+                                <span>-</span>
+                            }
+                        </td>
+                        <td>@(string.IsNullOrWhiteSpace(a.Notlar) ? "-" : a.Notlar)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5 mb-2"><i class="bi bi-calendar-check text-success"></i> Randevular</h2>
+@if (!randevular.Any())
+{
+    <p class="text-muted">Bu hayvan için henüz randevu alınmamış.</p>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Tarih</th>
+                    <th>Hizmet</th>
+                    <th>Veteriner</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in randevular)
+                {
+                    <tr>
+                        <td>@r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@r.Hizmet?.Ad</td>
+                        <td>@r.Veteriner?.AdSoyad</td>
+                        <td><partial name="~/Views/Randevu/_DurumRozeti.cshtml" model="r.Durum" /></td>
+                        <td class="text-end">
+                            <a asp-controller="Randevu" asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>

@@ -1,0 +1,60 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Reflection
+@model List<EvcilHayvan>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+}
+@functions {
+    // Enum değerinin [Display(Name = ...)] adını döndürür (ör. Kopek -> "Köpek").
+    private static string EnumAdi(Enum deger) =>
+        deger.GetType().GetField(deger.ToString())?.GetCustomAttribute<DisplayAttribute>()?.Name
+        ?? deger.ToString();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Evcil Hayvanlarım</h1>
+    <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg"></i> Yeni Hayvan Ekle</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Henüz kayıtlı evcil hayvanınız yok. Randevu alabilmek için önce hayvanınızı ekleyin.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Adı</th>
+                    <th>Tür</th>
+                    <th>Irk</th>
+                    <th>Cinsiyet</th>
+                    <th>Yaş</th>
+                    <th>Kilo (kg)</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@h.Ad</td>
+                        <td>@EnumAdi(h.Tur)</td>
+                        <td>@(string.IsNullOrWhiteSpace(h.Irk) ? "-" : h.Irk)</td>
+                        <td>@EnumAdi(h.Cinsiyet)</td>
+                        <td>@h.Yas</td>
+                        <td>@h.Kilo.ToString("N2")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                            <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@h.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

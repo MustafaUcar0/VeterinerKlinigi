@@ -1,0 +1,31 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = "Evcil Hayvanı Sil";
+}
+
+<h1 class="h3 mb-3">Evcil Hayvanı Sil</h1>
+
+<div class="alert alert-warning">
+    <strong>@Model.Ad</strong> adlı hayvanın kaydını silmek istediğinize emin misiniz?
+    Hayvana ait aşı kayıtları da silinir. Randevusu olan bir hayvan silinemez.
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Ad)</dt>
+            <dd class="col-sm-9">@Model.Ad</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.DogumTarihi)</dt>
+            <dd class="col-sm-9">@Model.DogumTarihi.ToString("dd.MM.yyyy") (@Model.Yas yaş)</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Kilo)</dt>
+            <dd class="col-sm-9">@Model.Kilo.ToString("N2")</dd>
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>
