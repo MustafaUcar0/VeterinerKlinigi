@@ -42,7 +42,18 @@
                                 <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Yonetim">Randevu Yönetimi</a>
                             </li>
                         }
-                        @* Hizmetler, Veterinerler, Evcil Hayvanlarım menüleri ilgili modüllerle eklenecek *@
+                        @if (User.IsInRole(Roller.Admin))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Yönetim</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Panel" asp-action="Index">Panel</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Hizmet" asp-action="Index">Hizmetler</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Veteriner" asp-action="Index">Veterinerler</a></li>
+                                </ul>
+                            </li>
+                        }
+                        @* Evcil Hayvanlarım menüsü ilgili modülle eklenecek *@
                     </ul>
                     @* Giriş / Kayıt bağlantıları Identity eklendiğinde buraya gelecek *@
                 </div>
