@@ -1,0 +1,44 @@
+@model Hizmet
+@{
+    ViewData["Title"] = "Hizmeti Sil";
+    int randevuSayisi = ViewBag.RandevuSayisi ?? 0;
+}
+
+<h1 class="h3 mb-3">Hizmeti Sil</h1>
+
+@if (randevuSayisi > 0)
+{
+    <div class="alert alert-danger">
+        <strong>@Model.Ad</strong> hizmeti için <strong>@randevuSayisi</strong> randevu kaydı var; bu hizmet silinemez.
+        Hizmeti kullanıma kapatmak için düzenleyip "Aktif mi?" seçeneğini kaldırın.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning">
+        <strong>@Model.Ad</strong> hizmetini silmek istediğinize emin misiniz?
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Ad)</dt>
+            <dd class="col-sm-9">@Model.Ad</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.SureDakika)</dt>
+            <dd class="col-sm-9">@Model.SureDakika</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Ucret)</dt>
+            <dd class="col-sm-9">@Model.Ucret.ToString("N2")</dd>
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+    @if (randevuSayisi == 0)
+    {
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    }
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>
