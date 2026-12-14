@@ -1,0 +1,30 @@
+@model Veteriner
+@{
+    ViewData["Title"] = "Veteriner Sil";
+    int randevuSayisi = ViewBag.RandevuSayisi ?? 0;
+}
+
+<h1 class="h3 mb-3">Veteriner Sil</h1>
+
+@if (randevuSayisi > 0)
+{
+    <div class="alert alert-danger">
+        <strong>@Model.AdSoyad</strong> adına <strong>@randevuSayisi</strong> randevu kaydı var; silinemez.
+        Veterineri kullanıma kapatmak için düzenleyip "Aktif mi?" seçeneğini kaldırın.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning">
+        <strong>@Model.AdSoyad</strong> kaydını silmek istediğinize emin misiniz?
+        Müsaitlik saatleri de silinir.
+    </div>
+}
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+    @if (randevuSayisi == 0)
+    {
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    }
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>
