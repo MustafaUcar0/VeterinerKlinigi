@@ -1,0 +1,112 @@
+@model Veteriner
+@{
+    ViewData["Title"] = Model.AdSoyad;
+    var gunler = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+                         DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+    var gunAdlari = new Dictionary<DayOfWeek, string>
+    {
+        [DayOfWeek.Monday] = "Pazartesi", [DayOfWeek.Tuesday] = "Salı", [DayOfWeek.Wednesday] = "Çarşamba",
+        [DayOfWeek.Thursday] = "Perşembe", [DayOfWeek.Friday] = "Cuma", [DayOfWeek.Saturday] = "Cumartesi",
+        [DayOfWeek.Sunday] = "Pazar"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@Model.AdSoyad</h1>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Telefon</dt>
+                    <dd class="col-sm-8">@(Model.Telefon ?? "-")</dd>
+                    <dt class="col-sm-4">E-posta</dt>
+                    <dd class="col-sm-8">@(Model.Eposta ?? "-")</dd>
+                    <dt class="col-sm-4">Uzmanlık</dt>
+                    <dd class="col-sm-8">
+                        @(Model.UzmanlikAlanlari.Any() ? string.Join(", ", Model.UzmanlikAlanlari.Select(u => u.Ad).OrderBy(a => a)) : "-")
+                    </dd>
+                    <dt class="col-sm-4">Hizmetler</dt>
+                    <dd class="col-sm-8">
+                        @(Model.Hizmetler.Any() ? string.Join(", ", Model.Hizmetler.Select(h => h.Ad).OrderBy(a => a)) : "-")
+                    </dd>
+                    <dt class="col-sm-4">Durum</dt>
+                    <dd class="col-sm-8">@(Model.Aktif ? "Aktif" : "Pasif")</dd>
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(Model.Biyografi))
+                {
+                    <hr />
+                    <p class="mb-0">@Model.Biyografi</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">Haftalık Müsaitlik Saatleri</div>
+            <div class="card-body">
+                @if (!Model.Musaitlikler.Any())
+                {
+                    <div class="alert alert-warning">
+                        Müsaitlik tanımlanmadığı için bu veteriner için randevu alınamaz.
+                    </div>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Gün</th><th>Saat</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var gun in gunler)
+                            {
+                                foreach (var m in Model.Musaitlikler.Where(m => m.Gun == gun).OrderBy(m => m.BaslangicSaati))
+                                {
+                                    <tr>
+                                        <td>@gunAdlari[gun]</td>
+                                        <td>@m.BaslangicSaati.ToString("HH\\:mm") - @m.BitisSaati.ToString("HH\\:mm")</td>
+                                        <td class="text-end">
+                                            <form asp-action="MusaitlikSil" method="post" class="d-inline">
+                                                <input type="hidden" name="id" value="@m.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                }
+
+                <form asp-action="MusaitlikEkle" method="post" class="row g-2 align-items-end">
+                    <input type="hidden" name="veterinerId" value="@Model.Id" />
+                    <div class="col-sm-4">
+                        <label class="form-label" for="gun">Gün</label>
+                        <select class="form-select" id="gun" name="gun" required>
+                            @foreach (var gun in gunler)
+                            {
+                                <option value="@((int)gun)">@gunAdlari[gun]</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label" for="baslangic">Başlangıç</label>
+                        <input type="time" class="form-control" id="baslangic" name="baslangic" value="09:00" required />
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label" for="bitis">Bitiş</label>
+                        <input type="time" class="form-control" id="bitis" name="bitis" value="12:00" required />
+                    </div>
+                    <div class="col-sm-2">
+                        <button type="submit" class="btn btn-success w-100">Ekle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
