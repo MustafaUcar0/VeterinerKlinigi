@@ -1,0 +1,67 @@
+@model List<Veteriner>
+@{
+    ViewData["Title"] = "Veteriner Hekimler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Veteriner Hekimler</h1>
+    <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg"></i> Yeni Veteriner</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz kayıtlı veteriner yok.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Veteriner</th>
+                    <th>Uzmanlık Alanları</th>
+                    <th>Hizmet Sayısı</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@v.AdSoyad</td>
+                        <td>
+                            @if (v.UzmanlikAlanlari.Any())
+                            {
+                                @foreach (var u in v.UzmanlikAlanlari.OrderBy(u => u.Ad))
+                                {
+                                    <span class="badge text-bg-light border">@u.Ad</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>@v.Hizmetler.Count</td>
+                        <td>
+                            @if (v.Aktif)
+                            {
+                                <span class="badge text-bg-success">Aktif</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-secondary">Pasif</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                            <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@v.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
