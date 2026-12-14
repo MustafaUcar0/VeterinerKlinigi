@@ -1,0 +1,59 @@
+@model PanelOzetViewModel
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+<h1 class="h3 mb-4">Yönetim Paneli</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-success h-100">
+            <div class="card-body">
+                <div class="text-muted small">Hizmetler</div>
+                <div class="display-6">@Model.HizmetSayisi</div>
+                <a asp-area="Admin" asp-controller="Hizmet" asp-action="Index" class="stretched-link small">Yönet</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-success h-100">
+            <div class="card-body">
+                <div class="text-muted small">Veteriner Hekimler</div>
+                <div class="display-6">@Model.VeterinerSayisi</div>
+                <a asp-area="Admin" asp-controller="Veteriner" asp-action="Index" class="stretched-link small">Yönet</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-warning h-100">
+            <div class="card-body">
+                <div class="text-muted small">Onay Bekleyen Randevu</div>
+                <div class="display-6">@Model.BekleyenRandevuSayisi</div>
+                <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" asp-route-durum="@((int)RandevuDurumu.Bekliyor)"
+                   class="stretched-link small">Görüntüle</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-info h-100">
+            <div class="card-body">
+                <div class="text-muted small">Bugünkü Onaylı Randevu</div>
+                <div class="display-6">@Model.BugunkuRandevuSayisi</div>
+                <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" asp-route-durum="@((int)RandevuDurumu.Onaylandi)"
+                   class="stretched-link small">Görüntüle</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="list-group">
+    <a asp-area="Admin" asp-controller="Hizmet" asp-action="Index" class="list-group-item list-group-item-action">
+        <i class="bi bi-clipboard2-pulse"></i> Hizmetler (süre ve ücret)
+    </a>
+    <a asp-area="Admin" asp-controller="Veteriner" asp-action="Index" class="list-group-item list-group-item-action">
+        <i class="bi bi-person-badge"></i> Veteriner hekimler (uzmanlık ve verdiği hizmetler)
+    </a>
+    <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" class="list-group-item list-group-item-action">
+        <i class="bi bi-calendar-check"></i> Randevu yönetimi
+    </a>
+</div>
