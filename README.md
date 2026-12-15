@@ -154,3 +154,19 @@ erDiagram
 ```
 
 `CalismaSaati` tablosu kliniğin genel çalışma saatlerini tutar ve başka bir tabloya bağlı değildir.
+
+## Kurulum ve Çalıştırma
+
+1. Gereksinimler: .NET 10 SDK
+2. Projeyi klonlayın: git clone https://github.com/MustafaUcar0/VeterinerKlinigi.git
+3. VeterinerKlinigi klasörüne girin.
+4. Veritabanını oluşturun: dotnet ef database update
+5. Çalıştırın: dotnet run
+
+Veritabanı SQLite kullanır; bağlantı dizesi appsettings.json içindeki DefaultConnection değeridir (parola içermez).
+
+## Roller
+
+- *Admin:* hizmet ve veteriner yönetimi, tüm randevuları onaylama/reddetme
+- *Veteriner:* kendi randevularını onaylama, reddetme ve tamamlama
+- *Üye:* evcil hayvan ekleme ve randevu alma
