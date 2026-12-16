@@ -160,8 +160,10 @@ erDiagram
 1. Gereksinimler: .NET 10 SDK
 2. Projeyi klonlayın: git clone https://github.com/MustafaUcar0/VeterinerKlinigi.git
 3. VeterinerKlinigi klasörüne girin.
-4. Veritabanını oluşturun: dotnet ef database update
-5. Çalıştırın: dotnet run
+4. `Migrations` klasörü yoksa ilk migration'ı oluşturun: `dotnet tool install --global dotnet-ef` ve ardından `dotnet ef migrations add IlkKurulum`
+5. Çalıştırın: `dotnet run`
+
+Uygulama açılışta bekleyen migration'ları uygular; rolleri, admin hesabını ve varsayılan klinik çalışma saatlerini (hafta içi 09:00-18:00, Cumartesi 10:00-14:00, Pazar kapalı) oluşturur.
 
 Veritabanı SQLite kullanır; bağlantı dizesi appsettings.json içindeki DefaultConnection değeridir (parola içermez).
 
@@ -170,3 +172,20 @@ Veritabanı SQLite kullanır; bağlantı dizesi appsettings.json içindeki Defau
 - *Admin:* hizmet ve veteriner yönetimi, tüm randevuları onaylama/reddetme
 - *Veteriner:* kendi randevularını onaylama, reddetme ve tamamlama
 - *Üye:* evcil hayvan ekleme ve randevu alma
+
+## İlk Kullanım
+
+1. Varsayılan admin hesabı `ogrencinumarasi@sakarya.edu.tr` / `sau` ile **Giriş** sayfasından oturum açın.
+2. **Yönetim > Hizmetler** bölümünden hizmetleri ekleyin.
+3. **Yönetim > Veterinerler** bölümünden veteriner ekleyin; detay sayfasında müsaitlik saatlerini tanımlayın ve giriş hesabı oluşturun.
+
+## MCP Sunucusu
+
+MCP uç noktası `/mcp` adresindedir (Streamable HTTP) ve Bearer token ister. Token, `POST /api/kimlik/giris` adresine `{"eposta": "...", "sifre": "..."}` gönderilerek alınır; yanıttaki `accessToken` değeri `Authorization: Bearer <token>` başlığıyla kullanılır. Araçlar MVC ile aynı servis katmanını kullanır ve yalnızca giriş yapan kullanıcının verisiyle çalışır.
+
+| Araç | Açıklama | Veri yazar |
+|---|---|---|
+| `uygun_saatler` | Veteriner, hizmet ve gün için boş randevu saatlerini listeler | Hayır |
+| `randevularim` | Üyenin kendi randevularını listeler | Hayır |
+| `randevu_olustur` | Üyenin kendi hayvanı için "Bekliyor" durumunda randevu oluşturur | Evet |
+| `randevu_iptal` | Üyenin kendi randevusunu iptal eder | Evet |
