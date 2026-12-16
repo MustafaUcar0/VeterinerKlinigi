@@ -1,10 +1,23 @@
 // Veteriner Kliniği Randevu ve Hasta Takip Sistemi - uygulama giriş noktası
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Mcp;
 using VeterinerKlinigi.Models;
 using VeterinerKlinigi.Services;
+
+// Tarih ve metinler Türkçe; ondalık ayırıcı ise nokta. Tarayıcının sayı alanları değeri
+// noktayla gönderdiği için aksi halde Türkçe Windows'ta "12.5" değeri 125 okunur.
+var kultur = (CultureInfo)CultureInfo.GetCultureInfo("tr-TR").Clone();
+kultur.NumberFormat.NumberDecimalSeparator = ".";
+kultur.NumberFormat.NumberGroupSeparator = ",";
+kultur.NumberFormat.CurrencyDecimalSeparator = ".";
+kultur.NumberFormat.CurrencyGroupSeparator = ",";
+CultureInfo.DefaultThreadCurrentCulture = kultur;
+CultureInfo.DefaultThreadCurrentUICulture = kultur;
+CultureInfo.CurrentCulture = kultur;
+CultureInfo.CurrentUICulture = kultur;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,7 +65,7 @@ builder.Services.AddMcpServer()
 
 var app = builder.Build();
 
-// Açılışta veritabanını güncelle, rolleri ve admin hesabını oluştur
+// Açılışta veritabanını güncelle; rolleri, admin hesabını ve çalışma saatlerini oluştur
 using (var kapsam = app.Services.CreateScope())
 {
     var db = kapsam.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -60,6 +73,7 @@ using (var kapsam = app.Services.CreateScope())
     {
         await db.Database.MigrateAsync();
         await IdentitySeed.BaslatAsync(kapsam.ServiceProvider, app.Configuration);
+        await CalismaSaatiSeed.BaslatAsync(db);
     }
     else
     {
