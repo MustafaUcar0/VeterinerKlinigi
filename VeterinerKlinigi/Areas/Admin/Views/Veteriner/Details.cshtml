@@ -49,6 +49,33 @@
     </div>
 
     <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header">Giriş Hesabı</div>
+            <div class="card-body">
+                @if (Model.KullaniciId != null)
+                {
+                    <span class="text-success">Bu veterinerin giriş hesabı tanımlı.</span>
+                }
+                else
+                {
+                    <form asp-action="HesapOlustur" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="veterinerId" value="@Model.Id" />
+                        <div class="col-sm-5">
+                            <label class="form-label" for="eposta">E-posta</label>
+                            <input type="email" class="form-control" id="eposta" name="eposta" value="@Model.Eposta" required />
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="sifre">Şifre</label>
+                            <input type="password" class="form-control" id="sifre" name="sifre" minlength="3" required autocomplete="new-password" />
+                        </div>
+                        <div class="col-sm-3">
+                            <button type="submit" class="btn btn-success w-100">Oluştur</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+
         <div class="card">
             <div class="card-header">Haftalık Müsaitlik Saatleri</div>
             <div class="card-body">
