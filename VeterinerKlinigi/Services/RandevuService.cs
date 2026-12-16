@@ -127,6 +127,10 @@ public class RandevuService : IRandevuService
         if (!hayvanSahibi)
             return RandevuSonuc.Hatali("Seçilen evcil hayvan size ait değil.");
 
+        // MCP gibi form dışından gelen isteklerde de uzunluk sınırı uygulanır
+        if (uyeNotu?.Trim().Length > 500)
+            return RandevuSonuc.Hatali("Not en fazla 500 karakter olabilir.");
+
         var neden = await UygunsuzlukNedeniAsync(veterinerId, hizmetId, baslangic);
         if (neden is not null)
             return RandevuSonuc.Hatali(neden);
@@ -176,6 +180,9 @@ public class RandevuService : IRandevuService
 
         if (randevu.Durum != RandevuDurumu.Bekliyor)
             return RandevuSonuc.Hatali("Yalnızca bekleyen randevular reddedilebilir.");
+
+        if (redNedeni?.Trim().Length > 300)
+            return RandevuSonuc.Hatali("Red nedeni en fazla 300 karakter olabilir.");
 
         randevu.Durum = RandevuDurumu.Reddedildi;
         randevu.RedNedeni = string.IsNullOrWhiteSpace(redNedeni) ? null : redNedeni.Trim();
