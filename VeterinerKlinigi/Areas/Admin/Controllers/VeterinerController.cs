@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -17,10 +19,12 @@ namespace VeterinerKlinigi.Areas.Admin.Controllers;
 public class VeterinerController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly UserManager<ApplicationUser> _kullaniciYoneticisi;
 
-    public VeterinerController(ApplicationDbContext context)
+    public VeterinerController(ApplicationDbContext context, UserManager<ApplicationUser> kullaniciYoneticisi)
     {
         _context = context;
+        _kullaniciYoneticisi = kullaniciYoneticisi;
     }
 
     // GET: Admin/Veteriner
@@ -156,6 +160,60 @@ public class VeterinerController : Controller
         await _context.SaveChangesAsync();
         TempData["Basari"] = $"{veteriner.AdSoyad} silindi.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // POST: Admin/Veteriner/HesapOlustur
+    // Veterinerin kendi randevularını yönetebilmesi için "Veteriner" rolünde giriş hesabı açar.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> HesapOlustur(int veterinerId, string? eposta, string? sifre)
+    {
+        var veteriner = await _context.Veterinerler.FirstOrDefaultAsync(v => v.Id == veterinerId);
+        if (veteriner == null) return NotFound();
+
+        IActionResult Geri() => RedirectToAction(nameof(Details), new { id = veterinerId });
+
+        if (veteriner.KullaniciId != null)
+        {
+            TempData["Hata"] = "Bu veterinerin zaten bir giriş hesabı var.";
+            return Geri();
+        }
+
+        eposta = eposta?.Trim();
+        if (string.IsNullOrEmpty(eposta) || !new EmailAddressAttribute().IsValid(eposta) || string.IsNullOrEmpty(sifre))
+        {
+            TempData["Hata"] = "Geçerli bir e-posta ve şifre giriniz.";
+            return Geri();
+        }
+
+        // Var olan bir hesap (ör. bir üye) veterinere bağlanmaz
+        if (await _kullaniciYoneticisi.FindByEmailAsync(eposta) != null)
+        {
+            TempData["Hata"] = "Bu e-posta adresiyle kayıtlı bir kullanıcı zaten var.";
+            return Geri();
+        }
+
+        var kullanici = new ApplicationUser
+        {
+            UserName = eposta,
+            Email = eposta,
+            EmailConfirmed = true,
+            Ad = veteriner.Ad,
+            Soyad = veteriner.Soyad
+        };
+
+        var sonuc = await _kullaniciYoneticisi.CreateAsync(kullanici, sifre);
+        if (!sonuc.Succeeded)
+        {
+            TempData["Hata"] = string.Join(" ", sonuc.Errors.Select(e => e.Description));
+            return Geri();
+        }
+
+        await _kullaniciYoneticisi.AddToRoleAsync(kullanici, Roller.Veteriner);
+        veteriner.KullaniciId = kullanici.Id;
+        await _context.SaveChangesAsync();
+
+        TempData["Basari"] = $"{veteriner.AdSoyad} için giriş hesabı oluşturuldu.";
+        return Geri();
     }
 
     // POST: Admin/Veteriner/MusaitlikEkle
