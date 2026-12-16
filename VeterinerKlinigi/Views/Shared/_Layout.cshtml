@@ -30,6 +30,9 @@
                         @if (User.IsInRole(Roller.Uye))
                         {
                             <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlarım</a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
                             </li>
                             <li class="nav-item">
@@ -53,7 +56,6 @@
                                 </ul>
                             </li>
                         }
-                        @* Evcil Hayvanlarım menüsü ilgili modülle eklenecek *@
                     </ul>
                     @* Giriş / Kayıt bağlantıları Identity eklendiğinde buraya gelecek *@
                 </div>
