@@ -57,7 +57,26 @@
                             </li>
                         }
                     </ul>
-                    @* Giriş / Kayıt bağlantıları Identity eklendiğinde buraya gelecek *@
+                    <ul class="navbar-nav">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <span class="navbar-text me-2">@User.Identity.Name</span>
+                            </li>
+                            <li class="nav-item">
+                                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="btn btn-link nav-link">Çıkış</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
+                            </li>
+                            @* Üye kayıt bağlantısı buraya eklenecek *@
+                        }
+                    </ul>
                 </div>
             </div>
         </nav>
