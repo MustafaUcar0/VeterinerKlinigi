@@ -1,6 +1,9 @@
 // Veteriner Kliniği Randevu ve Hasta Takip Sistemi - uygulama giriş noktası
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Mcp;
+using VeterinerKlinigi.Models;
 using VeterinerKlinigi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,11 +25,47 @@ builder.Services.AddControllersWithViews();
 // Servis katmanı: MVC, REST API ve MCP aynı servisi kullanır
 builder.Services.AddScoped<IRandevuService, RandevuService>();
 
-// İlerleyen adımlarda eklenecekler:
-// - ASP.NET Core Identity ve roller (Admin, Veteriner, Uye)
-// - MCP sunucusu (ModelContextProtocol.AspNetCore)
+// Identity ve roller (Admin, Veteriner, Uye). Ödevdeki "sau" şifresi kullanılabilsin
+// diye şifre kuralları gevşetildi.
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        options.Password.RequiredLength = 3;
+        options.Password.RequiredUniqueChars = 1;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
+
+// MVC çerez ile çalışır; MCP istemcileri ise Bearer token kullanır
+builder.Services.AddAuthentication()
+    .AddBearerToken(IdentityConstants.BearerScheme);
+
+// MCP sunucusu: araçlar giriş yapan kullanıcıyı HttpContext üzerinden tanır
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<RandevuMcpAraclari>();
 
 var app = builder.Build();
+
+// Açılışta veritabanını güncelle, rolleri ve admin hesabını oluştur
+using (var kapsam = app.Services.CreateScope())
+{
+    var db = kapsam.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    if (db.Database.GetMigrations().Any())
+    {
+        await db.Database.MigrateAsync();
+        await IdentitySeed.BaslatAsync(kapsam.ServiceProvider, app.Configuration);
+    }
+    else
+    {
+        app.Logger.LogWarning("Migration bulunamadı. Önce 'dotnet ef migrations add IlkKurulum' çalıştırın.");
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -60,4 +99,21 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// MCP için token alma ucu: e-posta ve şifre ile giriş yapılır, dönen accessToken
+// isteklerde "Authorization: Bearer <token>" başlığıyla gönderilir
+app.MapPost("/api/kimlik/giris", async (GirisIstegi istek, SignInManager<ApplicationUser> girisYoneticisi) =>
+{
+    girisYoneticisi.AuthenticationScheme = IdentityConstants.BearerScheme;
+    var sonuc = await girisYoneticisi.PasswordSignInAsync(istek.Eposta, istek.Sifre,
+        isPersistent: false, lockoutOnFailure: true);
+    return sonuc.Succeeded ? Results.Empty : Results.Unauthorized();
+});
+
+app.MapMcp("/mcp")
+    .RequireAuthorization(politika => politika
+        .AddAuthenticationSchemes(IdentityConstants.BearerScheme)
+        .RequireAuthenticatedUser());
+
 app.Run();
+
+record GirisIstegi(string Eposta, string Sifre);
