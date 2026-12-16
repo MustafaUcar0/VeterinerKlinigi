@@ -43,7 +43,7 @@ public class RandevuMcpAraclari(IRandevuService randevuServisi, IHttpContextAcce
     return Json(new { basarili = true, saatler = saatler.Select(s => s.ToString("HH:mm")) });
   }
 
-  [McpServerTool(Name = "randevularim"), Description("Giriş yapmış üyenin kendi randevularını listeler. Durum: Bekliyor, Onaylandi, Reddedildi, Iptal, Tamamlandi (boşsa hepsi).")]
+  [McpServerTool(Name = "randevularim"), Description("Giriş yapmış üyenin kendi randevularını listeler. Durum: Bekliyor, Onaylandi, Reddedildi, IptalEdildi, Tamamlandi (boşsa hepsi).")]
   public async Task<string> Randevularim([Description("İsteğe bağlı durum filtresi")] string? durum = null)
   {
     var uyeId = KullaniciId();
