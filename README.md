@@ -19,21 +19,7 @@ ASP.NET Core MVC (.NET 10), C#, Entity Framework Core, LINQ, ASP.NET Core Identi
 
 ## Proje Raporu
 
-### Tamamlanan Özellikler
-
-Kimlik ve roller: ASP.NET Core Identity ile giriş ve çıkış; Admin, Veteriner ve Üye rolleri açılışta otomatik oluşturulur.
-
-Admin paneli (Area): Hizmet ve Veteriner CRUD, veterinerin haftalık müsaitlik saatleri, veterinere giriş hesabı oluşturma.
-
-Randevu: Üye hayvan, hizmet ve veteriner seçerek randevu alır. RandevuService hizmet süresini de hesaba katarak çalışma saati, veteriner müsaitliği ve mevcut randevularla çakışmayı kontrol eder. Randevu Bekliyor durumunda oluşur; Admin veya ilgili veteriner onaylar, reddeder ya da tamamlar.
-
-Evcil hayvanlar: Üye yalnızca kendi hayvanlarını yönetir; URL'deki id değiştirilerek başkasının kaydına erişilemez.
-
-MCP sunucusu: 4 araç (2'si veri yazar), Bearer token ile korunur ve MVC ile aynı servis katmanını kullanır.
-
-Doğrulama: Data annotation ile sunucu tarafı, jQuery Validation ile istemci tarafı doğrulama.
-
-Veri güvenliği: Bağlantı dizesinde parola ve API anahtarı bulunmaz. Yetki kontrolleri kullanıcı kimliği üzerinden yapılır.
+Veritabanı modeli (ER diyagramı), ekran görüntüleri, REST API uçları ve MCP araçları proje geliştikçe bu dosyaya eklenecektir.
 
 ### Veritabanı Modeli
 
@@ -174,7 +160,7 @@ erDiagram
 1. Gereksinimler: .NET 10 SDK
 2. Projeyi klonlayın: git clone https://github.com/MustafaUcar0/VeterinerKlinigi.git
 3. VeterinerKlinigi klasörüne girin.
-4. `Migrations` klasörü yoksa ilk migration'ı oluşturun: `dotnet tool install --global dotnet-ef` ve ardından `dotnet ef migrations add IlkKurulum`
+4. `Migrations` klasörü yoksa ilk migration'ı oluşturun: `dotnet tool install --global dotnet-ef` ve ardından `dotnet ef migrations add IlkKurulum` (daha önce `dotnet run` ile `VeterinerKlinigi.db` oluştuysa bu dosyayı silin)
 5. Çalıştırın: `dotnet run`
 
 Uygulama açılışta bekleyen migration'ları uygular; rolleri, admin hesabını ve varsayılan klinik çalışma saatlerini (hafta içi 09:00-18:00, Cumartesi 10:00-14:00, Pazar kapalı) oluşturur.
@@ -203,3 +189,31 @@ MCP uç noktası `/mcp` adresindedir (Streamable HTTP) ve Bearer token ister. To
 | `randevularim` | Üyenin kendi randevularını listeler | Hayır |
 | `randevu_olustur` | Üyenin kendi hayvanı için "Bekliyor" durumunda randevu oluşturur | Evet |
 | `randevu_iptal` | Üyenin kendi randevusunu iptal eder | Evet |
+
+## Üye Kaydı, Aşı Takvimi ve Muayene Notu
+
+- **Üye Ol** sayfasından kayıt olan kullanıcı otomatik olarak `Uye` rolünü alır ve giriş yapmış olur.
+- **Aşı Takvimi** (`/AsiKaydi`): üye kendi hayvanlarının aşı kayıtlarını ekler, düzenler, siler. Sonraki dozu geçen aşılar "Gecikmiş", 30 gün içinde gelenler "Yaklaşıyor" olarak işaretlenir. Başka bir üyenin kaydına erişim `404` döner.
+- **Muayene notu**: Admin ya da ilgili veteriner, **tamamlanan** randevu için `Randevu Yönetimi` ekranından muayene notu yazar/düzenler; not üyenin randevu detayında görünür.
+
+## REST API
+
+JSON döner, entity yerine DTO kullanır. Giriş gerektiren uçlar çerez ya da `Authorization: Bearer <token>` ile çalışır (token için MCP bölümüne bakın). Aynı iş kuralları MVC ve MCP ile ortak `IRandevuService` üzerinden işler.
+
+| Uç | Yetki | Açıklama | Kodlar |
+|---|---|---|---|
+| `GET /api/hizmetler?ara=&minUcret=&maxUcret=&maxSure=` | Herkes | Aktif hizmetleri filtreler (LINQ) | 200, 400 |
+| `GET /api/hizmetler/{id}` | Herkes | Tek hizmet | 200, 404 |
+| `GET /api/veterinerler?ara=&hizmetId=&uzmanlik=` | Herkes | Aktif veterinerleri filtreler | 200 |
+| `GET /api/veterinerler/{id}` | Herkes | Tek veteriner | 200, 404 |
+| `GET /api/veterinerler/{id}/uygun-saatler?hizmetId=&tarih=` | Herkes | Boş saatler | 200, 400, 404 |
+| `GET /api/randevular?durum=&baslangic=&bitis=` | Giriş yapmış | Kullanıcının görebildiği randevular | 200, 400, 401 |
+| `GET /api/randevular/{id}` | Giriş yapmış | Tek randevu (yetkisizse 404) | 200, 401, 404 |
+| `POST /api/randevular` | Uye | Randevu oluşturur ("Bekliyor") | 201, 400, 401, 403 |
+| `POST /api/randevular/{id}/iptal` | Uye | Kendi randevusunu iptal eder | 204, 404, 409 |
+| `POST /api/randevular/{id}/onayla`, `/reddet`, `/tamamla` | Admin, Veteriner | Durum geçişleri | 204, 403, 404, 409 |
+| `PUT /api/randevular/{id}/muayene-notu` | Admin, Veteriner | Muayene notu yazar | 204, 400, 403, 404, 409 |
+| `GET /api/asi-takvimi?gun=30` | Uye | Yaklaşan/geciken aşılar | 200, 400, 401 |
+
+MCP sunucusuna `asi_takvimi` aracı da eklenmiştir (toplam 5 araç).
+
