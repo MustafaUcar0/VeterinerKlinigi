@@ -19,7 +19,21 @@ ASP.NET Core MVC (.NET 10), C#, Entity Framework Core, LINQ, ASP.NET Core Identi
 
 ## Proje Raporu
 
-Veritabanı modeli (ER diyagramı), ekran görüntüleri, REST API uçları ve MCP araçları proje geliştikçe bu dosyaya eklenecektir.
+### Tamamlanan Özellikler
+
+Kimlik ve roller: ASP.NET Core Identity ile giriş ve çıkış; Admin, Veteriner ve Üye rolleri açılışta otomatik oluşturulur.
+
+Admin paneli (Area): Hizmet ve Veteriner CRUD, veterinerin haftalık müsaitlik saatleri, veterinere giriş hesabı oluşturma.
+
+Randevu: Üye hayvan, hizmet ve veteriner seçerek randevu alır. RandevuService hizmet süresini de hesaba katarak çalışma saati, veteriner müsaitliği ve mevcut randevularla çakışmayı kontrol eder. Randevu Bekliyor durumunda oluşur; Admin veya ilgili veteriner onaylar, reddeder ya da tamamlar.
+
+Evcil hayvanlar: Üye yalnızca kendi hayvanlarını yönetir; URL'deki id değiştirilerek başkasının kaydına erişilemez.
+
+MCP sunucusu: 5 araç (2'si veri yazar), Bearer token ile korunur ve MVC ile aynı servis katmanını kullanır.
+
+Doğrulama: Data annotation ile sunucu tarafı, jQuery Validation ile istemci tarafı doğrulama.
+
+Veri güvenliği: Bağlantı dizesinde parola ve API anahtarı bulunmaz. Yetki kontrolleri kullanıcı kimliği üzerinden yapılır.
 
 ### Veritabanı Modeli
 
@@ -216,4 +230,3 @@ JSON döner, entity yerine DTO kullanır. Giriş gerektiren uçlar çerez ya da 
 | `GET /api/asi-takvimi?gun=30` | Uye | Yaklaşan/geciken aşılar | 200, 400, 401 |
 
 MCP sunucusuna `asi_takvimi` aracı da eklenmiştir (toplam 5 araç).
-
