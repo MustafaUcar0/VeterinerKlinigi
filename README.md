@@ -169,9 +169,9 @@ Veritabanı SQLite kullanır; bağlantı dizesi appsettings.json içindeki Defau
 
 ## Roller
 
-- *Admin:* hizmet ve veteriner yönetimi, tüm randevuları onaylama/reddetme
-- *Veteriner:* kendi randevularını onaylama, reddetme ve tamamlama
-- *Üye:* evcil hayvan ekleme ve randevu alma
+- **Admin:** hizmet ve veteriner yönetimi, tüm randevuları onaylama/reddetme
+- **Veteriner:** kendi randevularını onaylama, reddetme ve tamamlama
+- **Üye:** kendi evcil hayvanlarını ekleme, düzenleme ve silme; hayvanının aşı ve randevu geçmişini görüntüleme; randevu alma ve iptal etme. Üyeler yalnızca kendi hayvanlarına ve randevularına erişebilir.
 
 ## İlk Kullanım
 
