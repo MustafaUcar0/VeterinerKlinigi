@@ -53,6 +53,29 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
+// API istekleri (/api) yetkisiz olduğunda giriş sayfasına yönlendirilmez; 401/403 döner
+builder.Services.ConfigureApplicationCookie(secenekler =>
+{
+    secenekler.LoginPath = "/Account/Login";
+    secenekler.AccessDeniedPath = "/Account/AccessDenied";
+    secenekler.Events.OnRedirectToLogin = baglam =>
+    {
+        if (baglam.Request.Path.StartsWithSegments("/api"))
+            baglam.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        else
+            baglam.Response.Redirect(baglam.RedirectUri);
+        return Task.CompletedTask;
+    };
+    secenekler.Events.OnRedirectToAccessDenied = baglam =>
+    {
+        if (baglam.Request.Path.StartsWithSegments("/api"))
+            baglam.Response.StatusCode = StatusCodes.Status403Forbidden;
+        else
+            baglam.Response.Redirect(baglam.RedirectUri);
+        return Task.CompletedTask;
+    };
+});
+
 // MVC çerez ile çalışır; MCP istemcileri ise Bearer token kullanır
 builder.Services.AddAuthentication()
     .AddBearerToken(IdentityConstants.BearerScheme);
@@ -77,7 +100,13 @@ using (var kapsam = app.Services.CreateScope())
     }
     else
     {
-        app.Logger.LogWarning("Migration bulunamadı. Önce 'dotnet ef migrations add IlkKurulum' çalıştırın.");
+        // Migration henüz oluşturulmadıysa uygulama yine de çalışsın diye tablolar doğrudan oluşturulur.
+        // Teslimden önce 'dotnet ef migrations add IlkKurulum' çalıştırılmalıdır (README'ye bakın).
+        app.Logger.LogWarning("Migration bulunamadı; veritabanı EnsureCreated ile oluşturuluyor. " +
+                              "Önce 'dotnet ef migrations add IlkKurulum' çalıştırın.");
+        await db.Database.EnsureCreatedAsync();
+        await IdentitySeed.BaslatAsync(kapsam.ServiceProvider, app.Configuration);
+        await CalismaSaatiSeed.BaslatAsync(db);
     }
 }
 
