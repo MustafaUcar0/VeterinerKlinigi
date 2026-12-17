@@ -97,6 +97,7 @@ using (var kapsam = app.Services.CreateScope())
         await db.Database.MigrateAsync();
         await IdentitySeed.BaslatAsync(kapsam.ServiceProvider, app.Configuration);
         await CalismaSaatiSeed.BaslatAsync(db);
+        await DemoVeriSeed.BaslatAsync(db);
     }
     else
     {
@@ -107,6 +108,7 @@ using (var kapsam = app.Services.CreateScope())
         await db.Database.EnsureCreatedAsync();
         await IdentitySeed.BaslatAsync(kapsam.ServiceProvider, app.Configuration);
         await CalismaSaatiSeed.BaslatAsync(db);
+        await DemoVeriSeed.BaslatAsync(db);
     }
 }
 
