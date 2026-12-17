@@ -1,20 +1,32 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
 
 namespace VeterinerKlinigi.Controllers;
 
 public class HomeController : Controller
 {
+    private readonly ApplicationDbContext _context;
+
+    public HomeController(ApplicationDbContext context)
+    {
+        _context = context;
+    }
+
     public IActionResult Index()
     {
         return View();
     }
 
     // Klinik hakkında bilgi ve çalışma saatleri
-    public IActionResult Hakkimizda()
+    public async Task<IActionResult> Hakkimizda()
     {
-        return View();
+        var saatler = await _context.CalismaSaatleri.AsNoTracking().ToListAsync();
+        // Pazartesi'den Pazar'a sıralı
+        var sirali = saatler.OrderBy(c => c.Gun == DayOfWeek.Sunday ? 7 : (int)c.Gun).ToList();
+        return View(sirali);
     }
 
     // UseStatusCodePagesWithReExecute tarafından çağrılır (404, 403 vb.)
