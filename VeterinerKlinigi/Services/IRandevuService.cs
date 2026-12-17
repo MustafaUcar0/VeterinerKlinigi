@@ -50,6 +50,13 @@ public interface IRandevuService
     /// <summary>Tüm randevuları listeler (Admin).</summary>
     Task<List<Randevu>> TumRandevularAsync(RandevuDurumu? durum = null);
 
+    /// <summary>Tamamlanan randevu için muayene notu yazar ya da günceller (Admin ya da ilgili veteriner).</summary>
+    Task<RandevuSonuc> MuayeneNotuKaydetAsync(int randevuId, string kullaniciId, bool adminMi,
+        string teshis, string? tedavi, string? recete, decimal? olculenKilo);
+
+    /// <summary>Üyenin hayvanlarının, verilen gün içinde sonraki dozu gelen (ya da geciken) aşılarını listeler.</summary>
+    Task<List<AsiKaydi>> AsiTakvimiAsync(string uyeId, int gun);
+
     /// <summary>Randevuyu getirir; sahiplik/yetki kontrolü yapar, yetkisizse null döner.</summary>
     Task<Randevu?> GetirAsync(int randevuId, string kullaniciId, bool adminMi);
 }

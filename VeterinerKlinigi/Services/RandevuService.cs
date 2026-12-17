@@ -221,6 +221,60 @@ public class RandevuService : IRandevuService
         return RandevuSonuc.Ok(randevu);
     }
 
+    public async Task<RandevuSonuc> MuayeneNotuKaydetAsync(int randevuId, string kullaniciId, bool adminMi,
+        string teshis, string? tedavi, string? recete, decimal? olculenKilo)
+    {
+        var randevu = await _db.Randevular
+            .Include(r => r.Veteriner)
+            .Include(r => r.MuayeneNotu)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+        if (randevu is null)
+            return RandevuSonuc.Hatali("Randevu bulunamadı.");
+
+        if (!adminMi && randevu.Veteriner?.KullaniciId != kullaniciId)
+            return RandevuSonuc.Hatali("Bu randevuyu yönetme yetkiniz yok.");
+
+        if (randevu.Durum != RandevuDurumu.Tamamlandi)
+            return RandevuSonuc.Hatali("Muayene notu yalnızca tamamlanan randevulara yazılır.");
+
+        teshis = (teshis ?? string.Empty).Trim();
+        tedavi = string.IsNullOrWhiteSpace(tedavi) ? null : tedavi.Trim();
+        recete = string.IsNullOrWhiteSpace(recete) ? null : recete.Trim();
+
+        if (teshis.Length == 0) return RandevuSonuc.Hatali("Teşhis / bulgular zorunludur.");
+        if (teshis.Length > 1000) return RandevuSonuc.Hatali("Teşhis en fazla 1000 karakter olabilir.");
+        if (tedavi?.Length > 1000) return RandevuSonuc.Hatali("Tedavi en fazla 1000 karakter olabilir.");
+        if (recete?.Length > 500) return RandevuSonuc.Hatali("Reçete en fazla 500 karakter olabilir.");
+        if (olculenKilo is <= 0 or > 1000) return RandevuSonuc.Hatali("Kilo 0.01-1000 kg arasında olmalıdır.");
+
+        var muayene = randevu.MuayeneNotu;
+        if (muayene is null)
+        {
+            muayene = new MuayeneNotu { RandevuId = randevu.Id };
+            _db.MuayeneNotlari.Add(muayene);
+        }
+
+        muayene.Teshis = teshis;
+        muayene.Tedavi = tedavi;
+        muayene.Recete = recete;
+        muayene.OlculenKilo = olculenKilo;
+        await _db.SaveChangesAsync();
+        return RandevuSonuc.Ok(randevu);
+    }
+
+    public async Task<List<AsiKaydi>> AsiTakvimiAsync(string uyeId, int gun)
+    {
+        var sinir = DateOnly.FromDateTime(DateTime.Today).AddDays(gun);
+        return await _db.AsiKayitlari
+            .Where(a => a.EvcilHayvan!.SahipId == uyeId
+                        && a.SonrakiDozTarihi != null
+                        && a.SonrakiDozTarihi <= sinir)
+            .Include(a => a.EvcilHayvan)
+            .AsNoTracking()
+            .OrderBy(a => a.SonrakiDozTarihi)
+            .ToListAsync();
+    }
+
     public Task<List<Randevu>> UyeRandevulariAsync(string uyeId, RandevuDurumu? durum = null) =>
         Liste(_db.Randevular.Where(r => r.EvcilHayvan!.SahipId == uyeId), durum);
 
