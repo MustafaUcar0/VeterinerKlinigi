@@ -38,6 +38,9 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Create">Randevu Al</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="AsiKaydi" asp-action="Index">Aşı Takvimi</a>
+                            </li>
                         }
                         @if (User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Veteriner))
                         {
@@ -74,7 +77,9 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
                             </li>
-                            @* Üye kayıt bağlantısı buraya eklenecek *@
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
+                            </li>
                         }
                     </ul>
                 </div>
