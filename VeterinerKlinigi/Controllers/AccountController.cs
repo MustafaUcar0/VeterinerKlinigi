@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
 using VeterinerKlinigi.ViewModels;
 
@@ -13,10 +14,49 @@ namespace VeterinerKlinigi.Controllers;
 public class AccountController : Controller
 {
     private readonly SignInManager<ApplicationUser> _girisYoneticisi;
+    private readonly UserManager<ApplicationUser> _kullaniciYoneticisi;
 
-    public AccountController(SignInManager<ApplicationUser> girisYoneticisi)
+    public AccountController(SignInManager<ApplicationUser> girisYoneticisi,
+        UserManager<ApplicationUser> kullaniciYoneticisi)
     {
         _girisYoneticisi = girisYoneticisi;
+        _kullaniciYoneticisi = kullaniciYoneticisi;
+    }
+
+    // GET: Account/Register
+    [AllowAnonymous]
+    public IActionResult Register() => View(new KayitViewModel());
+
+    // POST: Account/Register  (yeni hesap her zaman "Uye" rolüyle açılır)
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(KayitViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var eposta = model.Eposta.Trim();
+        var kullanici = new ApplicationUser
+        {
+            UserName = eposta,
+            Email = eposta,
+            EmailConfirmed = true,
+            Ad = model.Ad.Trim(),
+            Soyad = model.Soyad.Trim()
+        };
+
+        var sonuc = await _kullaniciYoneticisi.CreateAsync(kullanici, model.Sifre);
+        if (!sonuc.Succeeded)
+        {
+            foreach (var hata in sonuc.Errors)
+                ModelState.AddModelError(string.Empty, hata.Code.StartsWith("Duplicate")
+                    ? "Bu e-posta adresiyle kayıtlı bir kullanıcı zaten var."
+                    : hata.Description);
+            return View(model);
+        }
+
+        await _kullaniciYoneticisi.AddToRoleAsync(kullanici, Roller.Uye);
+        await _girisYoneticisi.SignInAsync(kullanici, isPersistent: false);
+        TempData["Basari"] = "Kaydınız oluşturuldu. Şimdi evcil hayvanınızı ekleyebilirsiniz.";
+        return RedirectToAction("Index", "EvcilHayvan");
     }
 
     // GET: Account/Login
