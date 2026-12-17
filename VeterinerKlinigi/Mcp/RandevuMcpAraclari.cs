@@ -73,6 +73,27 @@ public class RandevuMcpAraclari(IRandevuService randevuServisi, IHttpContextAcce
                   });
   }
 
+  [McpServerTool(Name = "asi_takvimi"), Description("Giriş yapmış üyenin hayvanlarının, verilen gün içinde sonraki dozu gelen (ya da geciken) aşılarını listeler.")]
+  public async Task<string> AsiTakvimi([Description("Kaç gün ilerisine bakılacağı (1-365, varsayılan 30)")] int gun = 30)
+  {
+    var uyeId = KullaniciId();
+    if (uyeId is null) return Hata("Bu aracı kullanmak için giriş yapılmalıdır.");
+    if (gun is < 1 or > 365) return Hata("Gün sayısı 1-365 arasında olmalıdır.");
+
+    var asilar = await randevuServisi.AsiTakvimiAsync(uyeId, gun);
+    return Json(new
+                {
+                  basarili = true,
+                  asilar = asilar.Select(a => new
+                                         {
+                                           a.Id,
+                                           hayvan = a.EvcilHayvan?.Ad,
+                                           asi = a.AsiAdi,
+                                           sonrakiDoz = a.SonrakiDozTarihi?.ToString("yyyy-MM-dd")
+                                         })
+                  });
+  }
+
   [McpServerTool(Name = "randevu_olustur"), Description("Giriş yapmış üye için, kendi evcil hayvanına 'Bekliyor' durumunda randevu oluşturur. Veri yazan araçtır.")]
   public async Task<string> RandevuOlustur(
     [Description("Evcil hayvanın numarası (üyenin kendi hayvanı olmalı)")] int evcilHayvanId,
