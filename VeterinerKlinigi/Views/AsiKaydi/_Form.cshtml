@@ -1,0 +1,27 @@
+@model AsiKaydi
+@* Create ve Edit sayfalarının ortak alanları (hayvan seçimi ilgili sayfada yer alır) *@
+
+<div class="mb-3">
+    <label asp-for="AsiAdi" class="form-label"></label>
+    <input asp-for="AsiAdi" class="form-control" />
+    <span asp-validation-for="AsiAdi" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="UygulamaTarihi" class="form-label"></label>
+        <input asp-for="UygulamaTarihi" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="UygulamaTarihi" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="SonrakiDozTarihi" class="form-label"></label>
+        <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+        <span asp-validation-for="SonrakiDozTarihi" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Notlar" class="form-label"></label>
+    <textarea asp-for="Notlar" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Notlar" class="text-danger"></span>
+</div>
