@@ -6,6 +6,14 @@
 
 <h1 class="h3 mb-3">Randevu Al</h1>
 
+@if (!((SelectList)ViewBag.Hayvanlar).Any())
+{
+    <div class="alert alert-warning">
+        Randevu alabilmek için önce bir evcil hayvan eklemelisiniz.
+        <a asp-controller="EvcilHayvan" asp-action="Create" class="alert-link">Evcil hayvan ekle</a>
+    </div>
+}
+
 <div class="row">
     <div class="col-md-8 col-lg-6">
         <form asp-action="Create" method="post">
