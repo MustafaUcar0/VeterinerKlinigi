@@ -1,0 +1,73 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinigi.Api;
+using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Services;
+
+namespace VeterinerKlinigi.Controllers.Api;
+
+/// <summary>Veteriner hekimler ve uygun randevu saatleri (herkese açık, salt okunur).</summary>
+[ApiController]
+[Route("api/veterinerler")]
+public class VeterinerlerApiController : ControllerBase
+{
+    private readonly ApplicationDbContext _db;
+    private readonly IRandevuService _randevuService;
+
+    public VeterinerlerApiController(ApplicationDbContext db, IRandevuService randevuService)
+    {
+        _db = db;
+        _randevuService = randevuService;
+    }
+
+    /// <summary>Aktif veterinerleri listeler. Filtreler: ara (ad/soyad), hizmetId, uzmanlik.</summary>
+    // GET api/veterinerler?hizmetId=2&uzmanlik=Cerrahi
+    [HttpGet]
+    public async Task<ActionResult<List<VeterinerDto>>> Listele(string? ara, int? hizmetId, string? uzmanlik)
+    {
+        var sorgu = _db.Veterinerler.AsNoTracking().Where(v => v.Aktif);
+
+        if (!string.IsNullOrWhiteSpace(ara))
+            sorgu = sorgu.Where(v => v.Ad.Contains(ara) || v.Soyad.Contains(ara));
+        if (hizmetId != null)
+            sorgu = sorgu.Where(v => v.Hizmetler.Any(h => h.Id == hizmetId));
+        if (!string.IsNullOrWhiteSpace(uzmanlik))
+            sorgu = sorgu.Where(v => v.UzmanlikAlanlari.Any(u => u.Ad.Contains(uzmanlik)));
+
+        return await sorgu
+            .OrderBy(v => v.Ad).ThenBy(v => v.Soyad)
+            .Select(v => new VeterinerDto(v.Id, v.Ad + " " + v.Soyad, v.Unvan,
+                v.UzmanlikAlanlari.Select(u => u.Ad).ToList(),
+                v.Hizmetler.Select(h => h.Ad).ToList()))
+            .ToListAsync();
+    }
+
+    // GET api/veterinerler/3
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<VeterinerDto>> Getir(int id)
+    {
+        var veteriner = await _db.Veterinerler.AsNoTracking()
+            .Where(v => v.Id == id && v.Aktif)
+            .Select(v => new VeterinerDto(v.Id, v.Ad + " " + v.Soyad, v.Unvan,
+                v.UzmanlikAlanlari.Select(u => u.Ad).ToList(),
+                v.Hizmetler.Select(h => h.Ad).ToList()))
+            .FirstOrDefaultAsync();
+        return veteriner is null ? NotFound(new HataDto("Veteriner bulunamadı.")) : veteriner;
+    }
+
+    /// <summary>Veteriner ve hizmet için verilen günde boş randevu saatleri (HH:mm).</summary>
+    // GET api/veterinerler/3/uygun-saatler?hizmetId=1&tarih=2026-12-21
+    [HttpGet("{id:int}/uygun-saatler")]
+    public async Task<ActionResult<List<string>>> UygunSaatler(int id, int hizmetId, DateOnly tarih)
+    {
+        if (!await _db.Veterinerler.AnyAsync(v => v.Id == id && v.Aktif))
+            return NotFound(new HataDto("Veteriner bulunamadı."));
+        if (!await _db.Hizmetler.AnyAsync(h => h.Id == hizmetId && h.Aktif))
+            return NotFound(new HataDto("Hizmet bulunamadı."));
+        if (tarih < DateOnly.FromDateTime(DateTime.Today))
+            return BadRequest(new HataDto("Geçmiş bir tarih seçilemez."));
+
+        var saatler = await _randevuService.UygunSaatleriGetirAsync(id, hizmetId, tarih);
+        return saatler.Select(s => s.ToString("HH:mm")).ToList();
+    }
+}
