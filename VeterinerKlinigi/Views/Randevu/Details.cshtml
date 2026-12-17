@@ -38,7 +38,21 @@
             @if (Model.MuayeneNotu != null)
             {
                 <dt class="col-sm-3">Muayene Notu</dt>
-                <dd class="col-sm-9">@Model.MuayeneNotu.Teshis</dd>
+                <dd class="col-sm-9">
+                    <div><strong>Teşhis:</strong> @Model.MuayeneNotu.Teshis</div>
+                    @if (!string.IsNullOrWhiteSpace(Model.MuayeneNotu.Tedavi))
+                    {
+                        <div><strong>Tedavi:</strong> @Model.MuayeneNotu.Tedavi</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.MuayeneNotu.Recete))
+                    {
+                        <div><strong>Reçete:</strong> @Model.MuayeneNotu.Recete</div>
+                    }
+                    @if (Model.MuayeneNotu.OlculenKilo != null)
+                    {
+                        <div><strong>Kilo:</strong> @Model.MuayeneNotu.OlculenKilo kg</div>
+                    }
+                </dd>
             }
         </dl>
     </div>
@@ -59,5 +73,11 @@
     else if (yonetici)
     {
         <a asp-action="Yonetim" class="btn btn-outline-secondary">Listeye Dön</a>
+        @if (Model.Durum == RandevuDurumu.Tamamlandi)
+        {
+            <a asp-controller="MuayeneNotu" asp-action="Yaz" asp-route-randevuId="@Model.Id" class="btn btn-primary">
+                @(Model.MuayeneNotu == null ? "Muayene Notu Yaz" : "Muayene Notunu Düzenle")
+            </a>
+        }
     }
 </div>

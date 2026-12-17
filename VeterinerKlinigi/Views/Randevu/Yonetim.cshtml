@@ -55,6 +55,11 @@ else
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
                                 </form>
                             }
+                            else if (r.Durum == RandevuDurumu.Tamamlandi)
+                            {
+                                <a asp-controller="MuayeneNotu" asp-action="Yaz" asp-route-randevuId="@r.Id"
+                                   class="btn btn-sm btn-primary">Muayene Notu</a>
+                            }
                             else if (r.Durum == RandevuDurumu.Onaylandi)
                             {
                                 <form asp-action="Tamamla" asp-route-id="@r.Id" method="post" class="d-inline">
