@@ -1,5 +1,12 @@
+@model List<CalismaSaati>
 @{
     ViewData["Title"] = "Hakkımızda";
+    var gunAdlari = new Dictionary<DayOfWeek, string>
+    {
+        [DayOfWeek.Monday] = "Pazartesi", [DayOfWeek.Tuesday] = "Salı", [DayOfWeek.Wednesday] = "Çarşamba",
+        [DayOfWeek.Thursday] = "Perşembe", [DayOfWeek.Friday] = "Cuma", [DayOfWeek.Saturday] = "Cumartesi",
+        [DayOfWeek.Sunday] = "Pazar"
+    };
 }
 
 <h1 class="h3 mb-3">Hakkımızda</h1>
@@ -9,11 +16,14 @@
 </p>
 
 <h2 class="h5 mt-4">Çalışma Saatleri</h2>
-@* Not: Çalışma saatleri ileride veritabanından/ayarlardan okunacak *@
 <table class="table table-sm w-auto">
     <tbody>
-        <tr><th scope="row">Pazartesi - Cuma</th><td>09:00 - 18:00</td></tr>
-        <tr><th scope="row">Cumartesi</th><td>10:00 - 14:00</td></tr>
-        <tr><th scope="row">Pazar</th><td>Kapalı</td></tr>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <th scope="row">@gunAdlari[c.Gun]</th>
+                <td>@(c.Kapali ? "Kapalı" : $"{c.AcilisSaati:HH\\:mm} - {c.KapanisSaati:HH\\:mm}")</td>
+            </tr>
+        }
     </tbody>
 </table>
