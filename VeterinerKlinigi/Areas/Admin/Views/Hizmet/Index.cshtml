@@ -19,6 +19,7 @@ else
             <thead>
                 <tr>
                     <th>Hizmet</th>
+                    <th>Klinik</th>
                     <th>Süre (dk)</th>
                     <th>Ücret (TL)</th>
                     <th>Durum</th>
@@ -36,6 +37,7 @@ else
                                 <div class="small text-muted">@h.Aciklama</div>
                             }
                         </td>
+                        <td>@h.Klinik?.Ad</td>
                         <td>@h.SureDakika</td>
                         <td>@h.Ucret.ToString("N2")</td>
                         <td>

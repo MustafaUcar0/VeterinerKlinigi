@@ -23,6 +23,9 @@ else
 <div class="card mb-3">
     <div class="card-body">
         <dl class="row mb-0">
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.KlinikId)</dt>
+            <dd class="col-sm-9">@(Model.Klinik?.Ad)</dd>
+
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Ad)</dt>
             <dd class="col-sm-9">@Model.Ad</dd>
 
