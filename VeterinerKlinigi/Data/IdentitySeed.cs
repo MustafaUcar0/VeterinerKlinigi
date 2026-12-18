@@ -20,8 +20,7 @@ public static class Roller
 /// </summary>
 public static class IdentitySeed
 {
-    // TODO: ogrencinumarasi kısmı gerçek öğrenci numarasıyla değiştirilecek
-    private const string VarsayilanAdminEposta = "ogrencinumarasi@sakarya.edu.tr";
+    private const string VarsayilanAdminEposta = "g231210016@sakarya.edu.tr";
     private const string VarsayilanAdminSifre = "sau";
 
     public static async Task BaslatAsync(IServiceProvider services, IConfiguration config)
