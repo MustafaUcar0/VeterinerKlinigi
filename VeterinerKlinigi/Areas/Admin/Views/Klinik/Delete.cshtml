@@ -3,7 +3,8 @@
     ViewData["Title"] = "Kliniği Sil";
     int hizmetSayisi = ViewBag.HizmetSayisi ?? 0;
     int veterinerSayisi = ViewBag.VeterinerSayisi ?? 0;
-    var silinebilir = hizmetSayisi == 0 && veterinerSayisi == 0;
+    int randevuSayisi = ViewBag.RandevuSayisi ?? 0;
+    var silinebilir = randevuSayisi == 0;
 }
 
 <h1 class="h3 mb-3">Kliniği Sil</h1>
@@ -11,8 +12,16 @@
 @if (!silinebilir)
 {
     <div class="alert alert-danger">
-        <strong>@Model.Ad</strong> kliniğine bağlı <strong>@hizmetSayisi</strong> hizmet ve <strong>@veterinerSayisi</strong> veteriner var;
-        bu klinik silinemez. Kliniği kullanıma kapatmak için düzenleyip "Aktif mi?" seçeneğini kaldırın.
+        <strong>@Model.Ad</strong> kliniğine ait <strong>@randevuSayisi</strong> randevu kaydı var; randevu geçmişi korunduğu için
+        bu klinik silinemez. Kliniği kullanıma kapatmak için düzenleyip "Aktif mi?" seçeneğini kaldırabilirsiniz.
+    </div>
+}
+else if (hizmetSayisi + veterinerSayisi > 0)
+{
+    <div class="alert alert-warning">
+        <strong>@Model.Ad</strong> kliniğini silmek istediğinize emin misiniz? Klinikle birlikte
+        <strong>@hizmetSayisi</strong> hizmet, <strong>@veterinerSayisi</strong> veteriner (müsaitlikleriyle) ve çalışma saatleri de silinir.
+        Bu işlem geri alınamaz.
     </div>
 }
 else
@@ -23,7 +32,7 @@ else
 <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
     @if (silinebilir)
     {
-        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Evet, Sil</button>
     }
     <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
 </form>

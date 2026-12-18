@@ -15,6 +15,7 @@
     <h1 class="h3 mb-0">@Model.Ad</h1>
     <div>
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Düzenle</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger btn-sm">Sil</a>
         <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Listeye Dön</a>
     </div>
 </div>
