@@ -20,10 +20,10 @@ public class VeterinerlerApiController : ControllerBase
         _randevuService = randevuService;
     }
 
-    /// <summary>Aktif veterinerleri listeler. Filtreler: ara (ad/soyad), hizmetId, uzmanlik.</summary>
+    /// <summary>Aktif veterinerleri listeler. Filtreler: ara (ad/soyad), hizmetId, uzmanlik, klinikId.</summary>
     // GET api/veterinerler?hizmetId=2&uzmanlik=Cerrahi
     [HttpGet]
-    public async Task<ActionResult<List<VeterinerDto>>> Listele(string? ara, int? hizmetId, string? uzmanlik)
+    public async Task<ActionResult<List<VeterinerDto>>> Listele(string? ara, int? hizmetId, string? uzmanlik, int? klinikId)
     {
         var sorgu = _db.Veterinerler.AsNoTracking().Where(v => v.Aktif);
 
@@ -33,10 +33,12 @@ public class VeterinerlerApiController : ControllerBase
             sorgu = sorgu.Where(v => v.Hizmetler.Any(h => h.Id == hizmetId));
         if (!string.IsNullOrWhiteSpace(uzmanlik))
             sorgu = sorgu.Where(v => v.UzmanlikAlanlari.Any(u => u.Ad.Contains(uzmanlik)));
+        if (klinikId != null)
+            sorgu = sorgu.Where(v => v.KlinikId == klinikId);
 
         return await sorgu
             .OrderBy(v => v.Ad).ThenBy(v => v.Soyad)
-            .Select(v => new VeterinerDto(v.Id, v.Ad + " " + v.Soyad, v.Unvan,
+            .Select(v => new VeterinerDto(v.Id, v.Ad + " " + v.Soyad, v.Unvan, v.KlinikId, v.Klinik!.Ad,
                 v.UzmanlikAlanlari.Select(u => u.Ad).ToList(),
                 v.Hizmetler.Select(h => h.Ad).ToList()))
             .ToListAsync();
@@ -62,7 +64,7 @@ public class VeterinerlerApiController : ControllerBase
     {
         var veteriner = await _db.Veterinerler.AsNoTracking()
             .Where(v => v.Id == id && v.Aktif)
-            .Select(v => new VeterinerDto(v.Id, v.Ad + " " + v.Soyad, v.Unvan,
+            .Select(v => new VeterinerDto(v.Id, v.Ad + " " + v.Soyad, v.Unvan, v.KlinikId, v.Klinik!.Ad,
                 v.UzmanlikAlanlari.Select(u => u.Ad).ToList(),
                 v.Hizmetler.Select(h => h.Ad).ToList()))
             .FirstOrDefaultAsync();
