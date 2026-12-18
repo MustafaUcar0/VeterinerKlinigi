@@ -32,6 +32,9 @@
                             <a class="nav-link @(Aktif("Home"))" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Ekibimiz">Ekibimiz</a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Hakkimizda">Hakkımızda</a>
                         </li>
                         @if (User.IsInRole(Roller.Uye))
@@ -61,8 +64,10 @@
                                 <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-speedometer2"></i> Yönetim</a>
                                 <ul class="dropdown-menu">
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Panel" asp-action="Index">Panel</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Klinik" asp-action="Index">Klinikler</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Hizmet" asp-action="Index">Hizmetler</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Veteriner" asp-action="Index">Veterinerler</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Uzmanlik" asp-action="Index">Uzmanlık Alanları</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Panel" asp-action="Raporlar">Raporlar</a></li>
                                 </ul>
                             </li>
