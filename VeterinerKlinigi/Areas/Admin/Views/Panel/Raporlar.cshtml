@@ -1,0 +1,113 @@
+@{
+    ViewData["Title"] = "Raporlar";
+}
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-bar-chart-line text-success"></i> Hizmet Raporu</h1>
+        <p class="text-muted mb-0">
+            Hizmet türüne göre randevu sayısı ve ciro. Veriler <code>GET /api/raporlar/hizmet-ciro</code> REST API'sinden okunur.
+        </p>
+    </div>
+    <a asp-area="Admin" asp-controller="Panel" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> Panele dön
+    </a>
+</div>
+
+<form id="filtre" class="card form-card mb-4">
+    <div class="card-body row g-3 align-items-end">
+        <div class="col-sm-4 col-md-3">
+            <label for="baslangic" class="form-label">Başlangıç tarihi</label>
+            <input type="date" id="baslangic" class="form-control" />
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <label for="bitis" class="form-label">Bitiş tarihi</label>
+            <input type="date" id="bitis" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-success"><i class="bi bi-funnel"></i> Raporla</button>
+            <button type="button" id="temizle" class="btn btn-outline-secondary">Temizle</button>
+        </div>
+    </div>
+</form>
+
+<div id="hata" class="alert alert-danger" hidden></div>
+
+<div class="row g-3 mb-4" id="ozet">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card"><div class="stat-label">Toplam randevu</div><div class="stat-value" id="toplamRandevu">-</div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card"><div class="stat-label">Toplam ciro (tamamlanan)</div><div class="stat-value" id="toplamCiro">-</div></div>
+    </div>
+</div>
+
+<div class="card form-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Hizmet</th>
+                    <th class="text-end">Randevu</th>
+                    <th class="text-end">Tamamlanan</th>
+                    <th class="text-end">Bekleyen</th>
+                    <th class="text-end">Ciro</th>
+                    <th style="width:22%">Ciro payı</th>
+                </tr>
+            </thead>
+            <tbody id="satirlar">
+                <tr><td colspan="6" class="text-center text-muted py-4">Yükleniyor...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            function para(n) {
+                return Number(n).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' });
+            }
+
+            function yukle() {
+                var p = {};
+                if ($('#baslangic').val()) p.baslangic = $('#baslangic').val();
+                if ($('#bitis').val()) p.bitis = $('#bitis').val();
+
+                $.getJSON('/api/raporlar/hizmet-ciro', p)
+                    .done(function (rapor) {
+                        $('#hata').prop('hidden', true);
+                        $('#toplamRandevu').text(rapor.toplamRandevu);
+                        $('#toplamCiro').text(para(rapor.toplamCiro));
+
+                        var $govde = $('#satirlar').empty();
+                        if (!rapor.hizmetler.length) {
+                            $govde.append('<tr><td colspan="6" class="text-center text-muted py-4">Seçilen aralıkta randevu yok.</td></tr>');
+                            return;
+                        }
+                        rapor.hizmetler.forEach(function (h) {
+                            var pay = rapor.toplamCiro > 0 ? Math.round(h.ciro / rapor.toplamCiro * 100) : 0;
+                            var $tr = $('<tr>');
+                            $('<td>').addClass('fw-semibold').text(h.hizmetAdi).appendTo($tr);
+                            $('<td>').addClass('text-end').text(h.toplamRandevu).appendTo($tr);
+                            $('<td>').addClass('text-end').text(h.tamamlananRandevu).appendTo($tr);
+                            $('<td>').addClass('text-end').text(h.bekleyenRandevu).appendTo($tr);
+                            $('<td>').addClass('text-end').text(para(h.ciro)).appendTo($tr);
+                            var $bar = $('<div>').addClass('progress').css('height', '0.6rem').append(
+                                $('<div>').addClass('progress-bar bg-success').css('width', pay + '%'));
+                            $('<td>').append($bar).append($('<small>').addClass('text-muted').text('%' + pay)).appendTo($tr);
+                            $govde.append($tr);
+                        });
+                    })
+                    .fail(function (xhr) {
+                        $('#hata').prop('hidden', false).text(
+                            (xhr.responseJSON && xhr.responseJSON.hata) || 'Rapor alınamadı (HTTP ' + xhr.status + ').');
+                    });
+            }
+
+            $('#filtre').on('submit', function (e) { e.preventDefault(); yukle(); });
+            $('#temizle').on('click', function () { $('#baslangic, #bitis').val(''); yukle(); });
+            yukle();
+        });
+    </script>
+}
