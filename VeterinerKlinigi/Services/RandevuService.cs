@@ -24,8 +24,16 @@ public class RandevuService : IRandevuService
         var hizmet = await _db.Hizmetler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == hizmetId && h.Aktif);
         if (hizmet is null) return sonuc;
 
+        // Veteriner, hizmetin verildiği klinikte çalışmalıdır
+        var veterinerKlinikId = await _db.Veterinerler.AsNoTracking()
+            .Where(v => v.Id == veterinerId && v.Aktif)
+            .Select(v => (int?)v.KlinikId)
+            .FirstOrDefaultAsync();
+        if (veterinerKlinikId != hizmet.KlinikId) return sonuc;
+
         var gun = tarih.DayOfWeek;
-        var calisma = await _db.CalismaSaatleri.AsNoTracking().FirstOrDefaultAsync(c => c.Gun == gun);
+        var calisma = await _db.CalismaSaatleri.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.KlinikId == hizmet.KlinikId && c.Gun == gun);
         if (calisma is null || calisma.Kapali) return sonuc;
 
         var musaitlikler = await _db.Musaitlikler.AsNoTracking()
@@ -84,6 +92,9 @@ public class RandevuService : IRandevuService
         if (!veteriner.Hizmetler.Any(h => h.Id == hizmetId))
             return "Seçilen veteriner bu hizmeti vermiyor.";
 
+        if (veteriner.KlinikId != hizmet.KlinikId)
+            return "Seçilen veteriner, hizmetin verildiği klinikte çalışmıyor.";
+
         var bitis = baslangic.AddMinutes(hizmet.SureDakika);
         if (bitis.Date != baslangic.Date)
             return "Randevu gece yarısını geçemez.";
@@ -93,7 +104,8 @@ public class RandevuService : IRandevuService
         var bit = TimeOnly.FromDateTime(bitis);
 
         // 1) Klinik çalışma saatleri
-        var calisma = await _db.CalismaSaatleri.AsNoTracking().FirstOrDefaultAsync(c => c.Gun == gun);
+        var calisma = await _db.CalismaSaatleri.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.KlinikId == hizmet.KlinikId && c.Gun == gun);
         if (calisma is null || calisma.Kapali)
             return "Klinik seçilen günde kapalıdır.";
         if (bas < calisma.AcilisSaati || bit > calisma.KapanisSaati)
@@ -314,8 +326,10 @@ public class RandevuService : IRandevuService
 
     public async Task<List<UygunVeteriner>> UygunVeterinerleriGetirAsync(int hizmetId, DateOnly tarih)
     {
+        var klinikId = await _db.Hizmetler.AsNoTracking()
+            .Where(h => h.Id == hizmetId).Select(h => (int?)h.KlinikId).FirstOrDefaultAsync();
         var veterinerler = await _db.Veterinerler.AsNoTracking()
-            .Where(v => v.Aktif && v.Hizmetler.Any(h => h.Id == hizmetId))
+            .Where(v => v.Aktif && v.KlinikId == klinikId && v.Hizmetler.Any(h => h.Id == hizmetId))
             .OrderBy(v => v.Ad).ThenBy(v => v.Soyad)
             .Select(v => new { v.Id, v.Ad, v.Soyad, v.Unvan })
             .ToListAsync();
@@ -387,7 +401,8 @@ public class RandevuService : IRandevuService
     }
 
     public Task<List<Hizmet>> HizmetleriListeleAsync() =>
-        _db.Hizmetler.AsNoTracking().Where(h => h.Aktif).OrderBy(h => h.Ad).ToListAsync();
+        _db.Hizmetler.AsNoTracking().Include(h => h.Klinik)
+            .Where(h => h.Aktif).OrderBy(h => h.Klinik!.Ad).ThenBy(h => h.Ad).ToListAsync();
 
     public Task<List<EvcilHayvan>> UyeHayvanlariAsync(string uyeId) =>
         _db.EvcilHayvanlar.AsNoTracking().Where(h => h.SahipId == uyeId).OrderBy(h => h.Ad).ToListAsync();
