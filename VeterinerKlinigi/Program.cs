@@ -53,14 +53,14 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// API istekleri (/api) yetkisiz olduğunda giriş sayfasına yönlendirilmez; 401/403 döner
+// API ve MCP istekleri (/api, /mcp) yetkisiz olduğunda giriş sayfasına yönlendirilmez; 401/403 döner
 builder.Services.ConfigureApplicationCookie(secenekler =>
 {
     secenekler.LoginPath = "/Account/Login";
     secenekler.AccessDeniedPath = "/Account/AccessDenied";
     secenekler.Events.OnRedirectToLogin = baglam =>
     {
-        if (baglam.Request.Path.StartsWithSegments("/api"))
+        if (baglam.Request.Path.StartsWithSegments("/api") || baglam.Request.Path.StartsWithSegments("/mcp"))
             baglam.Response.StatusCode = StatusCodes.Status401Unauthorized;
         else
             baglam.Response.Redirect(baglam.RedirectUri);
@@ -68,7 +68,7 @@ builder.Services.ConfigureApplicationCookie(secenekler =>
     };
     secenekler.Events.OnRedirectToAccessDenied = baglam =>
     {
-        if (baglam.Request.Path.StartsWithSegments("/api"))
+        if (baglam.Request.Path.StartsWithSegments("/api") || baglam.Request.Path.StartsWithSegments("/mcp"))
             baglam.Response.StatusCode = StatusCodes.Status403Forbidden;
         else
             baglam.Response.Redirect(baglam.RedirectUri);
@@ -154,9 +154,12 @@ app.MapPost("/api/kimlik/giris", async (GirisIstegi istek, SignInManager<Applica
     return sonuc.Succeeded ? Results.Empty : Results.Unauthorized();
 });
 
+// MCP ucu yetkilendirmeyle korunur: harici MCP istemcileri Bearer token, sitedeki
+// "Yapay Zekâ Asistanı" sayfası ise oturum çerezi ile bağlanır. Araçlar yalnızca
+// giriş yapmış kullanıcının kendi verisini döndürür.
 app.MapMcp("/mcp")
     .RequireAuthorization(politika => politika
-        .AddAuthenticationSchemes(IdentityConstants.BearerScheme)
+        .AddAuthenticationSchemes(IdentityConstants.BearerScheme, IdentityConstants.ApplicationScheme)
         .RequireAuthenticatedUser());
 
 app.Run();
