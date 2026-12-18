@@ -1,0 +1,40 @@
+@model Klinik
+@* Create ve Edit sayfalarının ortak form alanları *@
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Ad" class="form-label"></label>
+    <input asp-for="Ad" class="form-control" />
+    <span asp-validation-for="Ad" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Adres" class="form-label"></label>
+    <input asp-for="Adres" class="form-control" />
+    <span asp-validation-for="Adres" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Telefon" class="form-label"></label>
+        <input asp-for="Telefon" class="form-control" />
+        <span asp-validation-for="Telefon" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Eposta" class="form-label"></label>
+        <input asp-for="Eposta" type="email" class="form-control" />
+        <span asp-validation-for="Eposta" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Aciklama" class="form-label"></label>
+    <textarea asp-for="Aciklama" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Aciklama" class="text-danger"></span>
+</div>
+
+<div class="form-check mb-3">
+    <input asp-for="Aktif" class="form-check-input" />
+    <label asp-for="Aktif" class="form-check-label"></label>
+</div>

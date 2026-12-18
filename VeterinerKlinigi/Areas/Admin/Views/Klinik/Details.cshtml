@@ -1,0 +1,69 @@
+@model Klinik
+@{
+    ViewData["Title"] = Model.Ad;
+    var gunler = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+                         DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+    var adlar = new Dictionary<DayOfWeek, string>
+    {
+        [DayOfWeek.Monday] = "Pazartesi", [DayOfWeek.Tuesday] = "Salı", [DayOfWeek.Wednesday] = "Çarşamba",
+        [DayOfWeek.Thursday] = "Perşembe", [DayOfWeek.Friday] = "Cuma", [DayOfWeek.Saturday] = "Cumartesi",
+        [DayOfWeek.Sunday] = "Pazar"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@Model.Ad</h1>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Düzenle</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card h-100"><div class="card-body">
+            <h2 class="h5">Bilgiler</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Adres</dt><dd class="col-sm-8">@(Model.Adres ?? "-")</dd>
+                <dt class="col-sm-4">Telefon</dt><dd class="col-sm-8">@(Model.Telefon ?? "-")</dd>
+                <dt class="col-sm-4">E-posta</dt><dd class="col-sm-8">@(Model.Eposta ?? "-")</dd>
+                <dt class="col-sm-4">Hizmet</dt><dd class="col-sm-8">@Model.Hizmetler.Count</dd>
+                <dt class="col-sm-4">Veteriner</dt><dd class="col-sm-8">@Model.Veterinerler.Count</dd>
+            </dl>
+        </div></div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card"><div class="card-body">
+            <h2 class="h5 mb-3">Haftalık Çalışma Saatleri</h2>
+            <p class="small text-muted">Randevular yalnızca bu saatler içinde ve veterinerin müsaitliğiyle kesişen aralıklarda alınabilir.</p>
+            <form asp-action="CalismaSaatleriKaydet" method="post">
+                <input type="hidden" name="klinikId" value="@Model.Id" />
+                <table class="table align-middle mb-3">
+                    <thead><tr><th>Gün</th><th>Açılış</th><th>Kapanış</th><th>Kapalı</th></tr></thead>
+                    <tbody>
+                    @for (var i = 0; i < gunler.Length; i++)
+                    {
+                        var gun = gunler[i];
+                        var kayit = Model.CalismaSaatleri.FirstOrDefault(c => c.Gun == gun);
+                        var acilis = kayit?.AcilisSaati ?? new TimeOnly(9, 0);
+                        var kapanis = kayit?.KapanisSaati ?? new TimeOnly(18, 0);
+                        <tr>
+                            <td>
+                                @adlar[gun]
+                                <input type="hidden" name="saatler[@i].Gun" value="@((int)gun)" />
+                            </td>
+                            <td><input type="time" class="form-control form-control-sm" name="saatler[@i].AcilisSaati" value="@acilis.ToString("HH\\:mm")" required /></td>
+                            <td><input type="time" class="form-control form-control-sm" name="saatler[@i].KapanisSaati" value="@kapanis.ToString("HH\\:mm")" required /></td>
+                            <td>
+                                <input type="checkbox" class="form-check-input" name="saatler[@i].Kapali" value="true" checked="@(kayit?.Kapali ?? false)" />
+                                <input type="hidden" name="saatler[@i].Kapali" value="false" />
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <button type="submit" class="btn btn-success">Saatleri Kaydet</button>
+            </form>
+        </div></div>
+    </div>
+</div>

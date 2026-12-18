@@ -1,0 +1,57 @@
+@model List<Klinik>
+@{
+    ViewData["Title"] = "Klinikler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Klinikler</h1>
+    <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg"></i> Yeni Klinik</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz tanımlı klinik yok.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Klinik</th>
+                    <th>İletişim</th>
+                    <th>Hizmet</th>
+                    <th>Veteriner</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var k in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@k.Ad</div>
+                            @if (!string.IsNullOrWhiteSpace(k.Adres))
+                            {
+                                <div class="small text-muted">@k.Adres</div>
+                            }
+                        </td>
+                        <td class="small">@k.Telefon<br />@k.Eposta</td>
+                        <td>@k.Hizmetler.Count</td>
+                        <td>@k.Veterinerler.Count</td>
+                        <td>
+                            @if (k.Aktif) { <span class="badge text-bg-success">Aktif</span> }
+                            else { <span class="badge text-bg-secondary">Pasif</span> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@k.Id" class="btn btn-sm btn-outline-success">Saatler</a>
+                            <a asp-action="Edit" asp-route-id="@k.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@k.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

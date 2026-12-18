@@ -1,0 +1,29 @@
+@model Klinik
+@{
+    ViewData["Title"] = "Kliniği Sil";
+    int hizmetSayisi = ViewBag.HizmetSayisi ?? 0;
+    int veterinerSayisi = ViewBag.VeterinerSayisi ?? 0;
+    var silinebilir = hizmetSayisi == 0 && veterinerSayisi == 0;
+}
+
+<h1 class="h3 mb-3">Kliniği Sil</h1>
+
+@if (!silinebilir)
+{
+    <div class="alert alert-danger">
+        <strong>@Model.Ad</strong> kliniğine bağlı <strong>@hizmetSayisi</strong> hizmet ve <strong>@veterinerSayisi</strong> veteriner var;
+        bu klinik silinemez. Kliniği kullanıma kapatmak için düzenleyip "Aktif mi?" seçeneğini kaldırın.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning"><strong>@Model.Ad</strong> kliniğini silmek istediğinize emin misiniz?</div>
+}
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+    @if (silinebilir)
+    {
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    }
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>
