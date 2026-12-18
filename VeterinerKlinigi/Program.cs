@@ -124,7 +124,10 @@ else
 }
 
 // 404 gibi durum kodları için kullanıcı dostu hata sayfası
-app.UseStatusCodePagesWithReExecute("/Home/Durum", "?kod={0}");
+// /api ve /mcp uçlarında HTML yerine boş gövde (veya denetleyicinin JSON yanıtı) kalır
+app.UseWhen(
+    ctx => !ctx.Request.Path.StartsWithSegments("/api") && !ctx.Request.Path.StartsWithSegments("/mcp"),
+    kol => kol.UseStatusCodePagesWithReExecute("/Home/Durum", "?kod={0}"));
 
 app.UseHttpsRedirection();
 app.UseRouting();
