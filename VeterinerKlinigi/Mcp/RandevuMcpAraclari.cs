@@ -19,6 +19,7 @@ public class RandevuMcpAraclari(IRandevuService randevuServisi, IHttpContextAcce
   private static readonly JsonSerializerOptions JsonSecenekleri = new()
   {
     Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     WriteIndented = false
     };
 
@@ -29,18 +30,58 @@ public class RandevuMcpAraclari(IRandevuService randevuServisi, IHttpContextAcce
 
   private static string Hata(string mesaj) => Json(new { basarili = false, hata = mesaj });
 
-  [McpServerTool(Name = "uygun_saatler"), Description("Belirli bir veteriner ve hizmet için verilen günde randevuya uygun başlangıç saatlerini listeler.")]
+  [McpServerTool(Name = "hizmetler"), Description("Klinikte verilen hizmetleri (numara, ad, süre, ücret) listeler. Diğer araçlar için hizmet numarasını buradan öğrenin.")]
+  public async Task<string> Hizmetler()
+  {
+    if (KullaniciId() is null) return Hata("Bu aracı kullanmak için giriş yapılmalıdır.");
+    var hizmetler = await randevuServisi.HizmetleriListeleAsync();
+    return Json(new
+                {
+                  basarili = true,
+                  hizmetler = hizmetler.Select(h => new { h.Id, h.Ad, sureDakika = h.SureDakika, ucret = h.Ucret })
+                });
+  }
+
+  [McpServerTool(Name = "hayvanlarim"), Description("Giriş yapmış üyenin kendi evcil hayvanlarını (numara, ad, tür, ırk) listeler.")]
+  public async Task<string> Hayvanlarim()
+  {
+    var uyeId = KullaniciId();
+    if (uyeId is null) return Hata("Bu aracı kullanmak için giriş yapılmalıdır.");
+    var hayvanlar = await randevuServisi.UyeHayvanlariAsync(uyeId);
+    return Json(new
+                {
+                  basarili = true,
+                  hayvanlar = hayvanlar.Select(h => new { h.Id, h.Ad, tur = h.Tur.ToString(), h.Irk })
+                });
+  }
+
+  [McpServerTool(Name = "uygun_saatler"), Description("Verilen gün için seçilen hizmeti veren veterinerleri ve her birinin boş randevu saatlerini listeler. veterinerId verilirse yalnızca o veteriner listelenir.")]
   public async Task<string> UygunSaatler(
-    [Description("Veterinerin numarası")] int veterinerId,
-    [Description("Hizmetin numarası")] int hizmetId,
-    [Description("Gün, yyyy-MM-dd biçiminde (örnek: 2026-12-20)")] string tarih)
+    [Description("Hizmetin numarası (hizmetler aracıyla öğrenilir)")] int hizmetId,
+    [Description("Gün, yyyy-MM-dd biçiminde (örnek: 2026-12-20)")] string tarih,
+    [Description("İsteğe bağlı veteriner numarası")] int? veterinerId = null)
   {
     if (KullaniciId() is null) return Hata("Bu aracı kullanmak için giriş yapılmalıdır.");
     if (!DateOnly.TryParseExact(tarih, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var gun))
       return Hata("Tarih yyyy-MM-dd biçiminde olmalıdır.");
+    if (gun < DateOnly.FromDateTime(DateTime.Today)) return Hata("Geçmiş bir tarih seçilemez.");
 
-    var saatler = await randevuServisi.UygunSaatleriGetirAsync(veterinerId, hizmetId, gun);
-    return Json(new { basarili = true, saatler = saatler.Select(s => s.ToString("HH:mm")) });
+    var veterinerler = await randevuServisi.UygunVeterinerleriGetirAsync(hizmetId, gun);
+    if (veterinerId is not null)
+      veterinerler = veterinerler.Where(v => v.VeterinerId == veterinerId).ToList();
+    if (veterinerler.Count == 0) return Hata("Bu hizmeti veren veteriner bulunamadı.");
+
+    return Json(new
+                {
+                  basarili = true,
+                  tarih = tarih,
+                  veterinerler = veterinerler.Select(v => new
+                                                     {
+                                                       v.VeterinerId,
+                                                       ad = ((v.Unvan ?? "") + " " + v.AdSoyad).Trim(),
+                                                       saatler = v.Saatler
+                                                     })
+                });
   }
 
   [McpServerTool(Name = "randevularim"), Description("Giriş yapmış üyenin kendi randevularını listeler. Durum: Bekliyor, Onaylandi, Reddedildi, IptalEdildi, Tamamlandi (boşsa hepsi).")]
@@ -73,25 +114,32 @@ public class RandevuMcpAraclari(IRandevuService randevuServisi, IHttpContextAcce
                   });
   }
 
-  [McpServerTool(Name = "asi_takvimi"), Description("Giriş yapmış üyenin hayvanlarının, verilen gün içinde sonraki dozu gelen (ya da geciken) aşılarını listeler.")]
-  public async Task<string> AsiTakvimi([Description("Kaç gün ilerisine bakılacağı (1-365, varsayılan 30)")] int gun = 30)
+  [McpServerTool(Name = "asi_takvimi"), Description("Adı verilen evcil hayvanın (yalnızca kullanıcının kendi hayvanı) geçmiş aşılarını ve sonraki doz tarihlerini döner. Örnek: 'Pamuk'un bir sonraki aşısı ne zaman?'")]
+  public async Task<string> AsiTakvimi([Description("Evcil hayvanın adı (örnek: Pamuk)")] string hayvanAdi)
   {
     var uyeId = KullaniciId();
     if (uyeId is null) return Hata("Bu aracı kullanmak için giriş yapılmalıdır.");
-    if (gun is < 1 or > 365) return Hata("Gün sayısı 1-365 arasında olmalıdır.");
+    if (string.IsNullOrWhiteSpace(hayvanAdi)) return Hata("Hayvan adı boş olamaz.");
 
-    var asilar = await randevuServisi.AsiTakvimiAsync(uyeId, gun);
+    var ozet = await randevuServisi.HayvanAsiGecmisiAsync(uyeId, hayvanAdi);
+    if (ozet is null) return Hata($"'{hayvanAdi}' adında bir evcil hayvanınız bulunamadı.");
+
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+    // Liste tarihe göre sıralıdır; ilk kayıt en yakın (ya da gecikmiş) doz olur
+    var siradaki = ozet.Yaklasan.FirstOrDefault();
     return Json(new
                 {
                   basarili = true,
-                  asilar = asilar.Select(a => new
-                                         {
-                                           a.Id,
-                                           hayvan = a.EvcilHayvan?.Ad,
-                                           asi = a.AsiAdi,
-                                           sonrakiDoz = a.SonrakiDozTarihi?.ToString("yyyy-MM-dd")
-                                         })
-                  });
+                  hayvan = ozet.HayvanAdi,
+                  sonrakiAsi = siradaki is null ? null : new
+                  {
+                    asi = siradaki.AsiAdi,
+                    tarih = siradaki.SonrakiDozTarihi?.ToString("yyyy-MM-dd"),
+                    gecikmis = siradaki.SonrakiDozTarihi < bugun
+                  },
+                  gecmis = ozet.Gecmis.Select(a => new { asi = a.AsiAdi, tarih = a.UygulamaTarihi.ToString("yyyy-MM-dd") }),
+                  yaklasan = ozet.Yaklasan.Select(a => new { asi = a.AsiAdi, sonrakiDoz = a.SonrakiDozTarihi?.ToString("yyyy-MM-dd") })
+                });
   }
 
   [McpServerTool(Name = "randevu_olustur"), Description("Giriş yapmış üye için, kendi evcil hayvanına 'Bekliyor' durumunda randevu oluşturur. Veri yazan araçtır.")]
