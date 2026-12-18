@@ -3,65 +3,93 @@
     ViewData["Title"] = "Yönetim Paneli";
 }
 
-<h1 class="h3 mb-4">Yönetim Paneli</h1>
+<div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+        <div class="eyebrow mb-1">Yönetici</div>
+        <h1 class="h2 mb-0">Yönetim paneli</h1>
+    </div>
+    <a asp-area="Admin" asp-controller="Klinik" asp-action="Create" class="btn btn-accent"><i class="bi bi-plus-lg"></i> Yeni klinik ekle</a>
+</div>
 
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-lg-3">
-        <div class="card border-success h-100">
-            <div class="card-body">
-                <div class="text-muted small">Hizmetler</div>
-                <div class="display-6">@Model.HizmetSayisi</div>
-                <a asp-area="Admin" asp-controller="Hizmet" asp-action="Index" class="stretched-link small">Yönet</a>
-            </div>
+        <div class="stat-card">
+            <div class="stat-label">Onay bekleyen randevu</div>
+            <div class="stat-value">@Model.BekleyenRandevuSayisi</div>
+            <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" asp-route-durum="@((int)RandevuDurumu.Bekliyor)" class="small fw-semibold">Görüntüle &rarr;</a>
         </div>
     </div>
     <div class="col-sm-6 col-lg-3">
-        <div class="card border-success h-100">
-            <div class="card-body">
-                <div class="text-muted small">Veteriner Hekimler</div>
-                <div class="display-6">@Model.VeterinerSayisi</div>
-                <a asp-area="Admin" asp-controller="Veteriner" asp-action="Index" class="stretched-link small">Yönet</a>
-            </div>
+        <div class="stat-card">
+            <div class="stat-label">Bugünkü onaylı randevu</div>
+            <div class="stat-value">@Model.BugunkuRandevuSayisi</div>
+            <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" asp-route-durum="@((int)RandevuDurumu.Onaylandi)" class="small fw-semibold">Görüntüle &rarr;</a>
         </div>
     </div>
     <div class="col-sm-6 col-lg-3">
-        <div class="card border-warning h-100">
-            <div class="card-body">
-                <div class="text-muted small">Onay Bekleyen Randevu</div>
-                <div class="display-6">@Model.BekleyenRandevuSayisi</div>
-                <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" asp-route-durum="@((int)RandevuDurumu.Bekliyor)"
-                   class="stretched-link small">Görüntüle</a>
-            </div>
+        <div class="stat-card">
+            <div class="stat-label">Raporlar</div>
+            <div class="stat-value"><i class="bi bi-bar-chart-line"></i></div>
+            <a asp-area="Admin" asp-controller="Panel" asp-action="Raporlar" class="small fw-semibold">Hizmet bazlı ciro &rarr;</a>
         </div>
     </div>
     <div class="col-sm-6 col-lg-3">
-        <div class="card border-info h-100">
-            <div class="card-body">
-                <div class="text-muted small">Bugünkü Onaylı Randevu</div>
-                <div class="display-6">@Model.BugunkuRandevuSayisi</div>
-                <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" asp-route-durum="@((int)RandevuDurumu.Onaylandi)"
-                   class="stretched-link small">Görüntüle</a>
-            </div>
+        <div class="stat-card">
+            <div class="stat-label">Randevular</div>
+            <div class="stat-value"><i class="bi bi-calendar-check"></i></div>
+            <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" class="small fw-semibold">Randevu yönetimi &rarr;</a>
         </div>
     </div>
 </div>
 
-<div class="list-group">
-    <a asp-area="Admin" asp-controller="Klinik" asp-action="Index" class="list-group-item list-group-item-action">
-        <i class="bi bi-hospital"></i> Klinikler (bilgiler ve çalışma saatleri)
-    </a>    <a asp-area="Admin" asp-controller="Hizmet" asp-action="Index" class="list-group-item list-group-item-action">
-        <i class="bi bi-clipboard2-pulse"></i> Hizmetler (süre ve ücret)
-    </a>
-    <a asp-area="Admin" asp-controller="Veteriner" asp-action="Index" class="list-group-item list-group-item-action">
-        <i class="bi bi-person-badge"></i> Veteriner hekimler (uzmanlık ve verdiği hizmetler)
-    </a>
-    <a asp-area="Admin" asp-controller="Uzmanlik" asp-action="Index" class="list-group-item list-group-item-action">
-        <i class="bi bi-award"></i> Uzmanlık alanları
-    </a>
-    <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" class="list-group-item list-group-item-action">
-        <i class="bi bi-calendar-check"></i> Randevu yönetimi
-    </a>
-    <a asp-area="Admin" asp-controller="Panel" asp-action="Raporlar" class="list-group-item list-group-item-action">
-        <i class="bi bi-bar-chart-line"></i> Raporlar (hizmet bazlı randevu sayısı ve ciro)
-    </a>
+<div class="eyebrow mb-2">Kayıtları yönet</div>
+<div class="row g-3">
+    <div class="col-md-6 col-xl-3">
+        <div class="admin-tile">
+            <span class="tile-count">@Model.KlinikSayisi</span>
+            <i class="bi bi-hospital tile-icon"></i>
+            <h3>Klinikler</h3>
+            <p>Bilgiler, çalışma saatleri, klinik ekleme ve silme</p>
+            <div class="tile-actions">
+                <a asp-area="Admin" asp-controller="Klinik" asp-action="Index" class="btn btn-sm btn-outline-success">Yönet</a>
+                <a asp-area="Admin" asp-controller="Klinik" asp-action="Create" class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i> Ekle</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="admin-tile">
+            <span class="tile-count">@Model.HizmetSayisi</span>
+            <i class="bi bi-clipboard2-pulse tile-icon"></i>
+            <h3>Hizmetler</h3>
+            <p>Klinik bazında süre ve ücret</p>
+            <div class="tile-actions">
+                <a asp-area="Admin" asp-controller="Hizmet" asp-action="Index" class="btn btn-sm btn-outline-success">Yönet</a>
+                <a asp-area="Admin" asp-controller="Hizmet" asp-action="Create" class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i> Ekle</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="admin-tile">
+            <span class="tile-count">@Model.VeterinerSayisi</span>
+            <i class="bi bi-person-badge tile-icon"></i>
+            <h3>Veteriner hekimler</h3>
+            <p>Uzmanlık, hizmetler ve müsaitlik saatleri</p>
+            <div class="tile-actions">
+                <a asp-area="Admin" asp-controller="Veteriner" asp-action="Index" class="btn btn-sm btn-outline-success">Yönet</a>
+                <a asp-area="Admin" asp-controller="Veteriner" asp-action="Create" class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i> Ekle</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="admin-tile">
+            <span class="tile-count">@Model.UzmanlikSayisi</span>
+            <i class="bi bi-award tile-icon"></i>
+            <h3>Uzmanlık alanları</h3>
+            <p>Küçük hayvan, egzotik, cerrahi, dermatoloji...</p>
+            <div class="tile-actions">
+                <a asp-area="Admin" asp-controller="Uzmanlik" asp-action="Index" class="btn btn-sm btn-outline-success">Yönet</a>
+                <a asp-area="Admin" asp-controller="Uzmanlik" asp-action="Create" class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i> Ekle</a>
+            </div>
+        </div>
+    </div>
 </div>
