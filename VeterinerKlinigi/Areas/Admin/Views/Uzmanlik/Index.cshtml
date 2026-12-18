@@ -1,0 +1,41 @@
+@model List<UzmanlikAlani>
+@{
+    ViewData["Title"] = "Uzmanlık Alanları";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Uzmanlık Alanları</h1>
+    <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg"></i> Yeni Uzmanlık Alanı</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz uzmanlık alanı yok.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Uzmanlık Alanı</th><th>Veteriner Sayısı</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@u.Ad</div>
+                            @if (!string.IsNullOrWhiteSpace(u.Aciklama))
+                            {
+                                <div class="small text-muted">@u.Aciklama</div>
+                            }
+                        </td>
+                        <td>@u.Veterinerler.Count</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@u.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
