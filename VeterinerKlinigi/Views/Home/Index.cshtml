@@ -3,129 +3,95 @@
     ViewData["Title"] = "Ana Sayfa";
     var hizmetler = (List<Hizmet>)ViewBag.Hizmetler;
     var veterinerler = (List<Veteriner>)ViewBag.Veterinerler;
+    var klinikler = (List<Klinik>)ViewBag.Klinikler;
     var girisYapti = User.Identity?.IsAuthenticated == true;
 }
 
-<section class="hero mb-5">
-    <div class="hero-paws" aria-hidden="true">🐾</div>
-    <div class="row align-items-center g-4 position-relative">
+<section class="hero">
+    <div class="row align-items-center g-5">
         <div class="col-lg-7">
-            <span class="hero-chip mb-3"><i class="bi bi-patch-check-fill"></i> Online randevu &middot; Aşı takibi &middot; Muayene geçmişi</span>
-            <h1 class="mb-3">Evcil dostlarınız için güvenilir veteriner bakımı</h1>
+            <div class="eyebrow mb-3">Randevu &middot; Aşı takibi &middot; Muayene geçmişi</div>
+            <h1 class="mb-4">Dostlarınızın sağlığı, <em>tek bir yerde</em> kayıt altında.</h1>
             <p class="lead mb-4">
-                Hayvanınızı, hizmeti ve uygun hekimi seçin; müsait saatlerden size en uygununa saniyeler içinde randevu alın.
-                Aşı takvimini ve muayene notlarını tek yerden takip edin.
+                Hayvanınızı, hizmeti ve hekimi seçin; hekimin müsait olduğu saatlerden size uygun olanı ayırın.
+                Aşı takvimi ve muayene notları her zaman elinizin altında.
             </p>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-3">
                 @if (User.IsInRole(Roller.Uye))
                 {
-                    <a asp-controller="Randevu" asp-action="Create" class="btn btn-accent btn-lg px-4"><i class="bi bi-calendar2-plus"></i> Randevu Al</a>
-                    <a asp-controller="AsiKaydi" asp-action="Index" class="btn btn-outline-light btn-lg px-4"><i class="bi bi-shield-plus"></i> Aşı Takvimim</a>
+                    <a asp-controller="Randevu" asp-action="Create" class="btn btn-accent btn-lg">Randevu al</a>
+                    <a asp-controller="AsiKaydi" asp-action="Index" class="btn btn-ghost btn-lg">Aşı takvimim &rarr;</a>
+                }
+                else if (User.IsInRole(Roller.Admin))
+                {
+                    <a asp-area="Admin" asp-controller="Panel" asp-action="Index" class="btn btn-accent btn-lg">Yönetim paneli</a>
+                    <a asp-area="Admin" asp-controller="Klinik" asp-action="Index" class="btn btn-outline-success btn-lg">Klinikleri yönet</a>
                 }
                 else if (!girisYapti)
                 {
-                    <a asp-controller="Account" asp-action="Register" class="btn btn-accent btn-lg px-4"><i class="bi bi-person-plus"></i> Hemen Üye Ol</a>
-                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-lg px-4">Giriş Yap</a>
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-accent btn-lg">Üye ol</a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-ghost btn-lg">Giriş yap &rarr;</a>
                 }
                 else
                 {
-                    <a asp-controller="Randevu" asp-action="Yonetim" class="btn btn-accent btn-lg px-4"><i class="bi bi-calendar-check"></i> Randevu Yönetimi</a>
+                    <a asp-controller="Randevu" asp-action="Yonetim" class="btn btn-accent btn-lg">Randevularım</a>
                 }
             </div>
         </div>
         <div class="col-lg-5">
-            <div class="hero-panel">
-                <div class="row text-center g-3">
-                    <div class="col-4">
-                        <div class="stat">@ViewBag.HizmetSayisi</div>
-                        <div class="stat-text">Hizmet</div>
-                    </div>
-                    <div class="col-4">
-                        <div class="stat">@ViewBag.VeterinerSayisi</div>
-                        <div class="stat-text">Veteriner hekim</div>
-                    </div>
-                    <div class="col-4">
-                        <div class="stat">@ViewBag.TamamlananRandevu</div>
-                        <div class="stat-text">Tamamlanan randevu</div>
-                    </div>
-                </div>
-                <hr class="border-light opacity-25 my-3" />
-                <div class="small d-flex align-items-start gap-2">
-                    <i class="bi bi-clock-history fs-5"></i>
-                    <div>Çalışma saatlerimizi <a asp-action="Hakkimizda" class="link-light fw-semibold">Hakkımızda</a> sayfasında görebilirsiniz.</div>
-                </div>
-            </div>
+            <aside class="factsheet">
+                <div class="eyebrow">Bir bakışta</div>
+                <dl>
+                    <div class="row-fact"><dt>Klinik</dt><dd>@klinikler.Count</dd></div>
+                    <div class="row-fact"><dt>Hizmet</dt><dd>@ViewBag.HizmetSayisi</dd></div>
+                    <div class="row-fact"><dt>Veteriner hekim</dt><dd>@ViewBag.VeterinerSayisi</dd></div>
+                    <div class="row-fact"><dt>Tamamlanan randevu</dt><dd>@ViewBag.TamamlananRandevu</dd></div>
+                </dl>
+                <p class="note mb-0">Çalışma saatleri için <a asp-action="Hakkimizda">Hakkımızda</a> sayfasına bakın.</p>
+            </aside>
         </div>
     </div>
 </section>
 
-<section class="mb-5">
-    <div class="row g-4">
-        <div class="col-md-4">
-            <div class="card h-100 hover-lift">
-                <div class="card-body p-4">
-                    <span class="feature-icon mb-3"><i class="bi bi-calendar-check"></i></span>
-                    <h5 class="card-title">Online Randevu</h5>
-                    <p class="card-text text-muted mb-0">Hekimin müsaitliği ve hizmet süresi otomatik hesaplanır; çakışan saatler size gösterilmez.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card h-100 hover-lift">
-                <div class="card-body p-4">
-                    <span class="feature-icon mb-3"><i class="bi bi-shield-plus"></i></span>
-                    <h5 class="card-title">Aşı Takibi</h5>
-                    <p class="card-text text-muted mb-0">Yapılan aşıları ve sonraki doz tarihlerini görün; geciken aşılar işaretlenir.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card h-100 hover-lift">
-                <div class="card-body p-4">
-                    <span class="feature-icon mb-3"><i class="bi bi-clipboard2-pulse"></i></span>
-                    <h5 class="card-title">Muayene Geçmişi</h5>
-                    <p class="card-text text-muted mb-0">Tamamlanan randevulara ait teşhis, tedavi ve reçete notlarına dilediğiniz zaman ulaşın.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-@{
-    var klinikler = (List<Klinik>)ViewBag.Klinikler;
-}
 @if (klinikler.Count > 0)
 {
-    <section class="mb-5">
-        <h2 class="section-title mb-1">Kliniklerimiz</h2>
-        <div class="section-sub mb-3">Her kliniğin kendi hizmetleri, hekimleri ve çalışma saatleri vardır</div>
+    <section class="section">
+        <div class="section-head">
+            <div>
+                <div class="eyebrow">01 &mdash; Kliniklerimiz</div>
+                <h2 class="section-title">Her kliniğin kendi ekibi ve saatleri var</h2>
+            </div>
+            <a asp-action="Hakkimizda" class="btn btn-ghost">Çalışma saatleri &rarr;</a>
+        </div>
         <div class="row g-4">
             @foreach (var k in klinikler)
             {
                 <div class="col-md-6">
-                    <div class="card h-100 hover-lift">
-                        <div class="card-body p-4">
-                            <h5 class="card-title"><i class="bi bi-hospital text-success"></i> @k.Ad</h5>
-                            @if (!string.IsNullOrWhiteSpace(k.Aciklama)) { <p class="text-muted">@k.Aciklama</p> }
-                            <ul class="list-unstyled small mb-3">
-                                @if (!string.IsNullOrWhiteSpace(k.Adres)) { <li><i class="bi bi-geo-alt"></i> @k.Adres</li> }
-                                @if (!string.IsNullOrWhiteSpace(k.Telefon)) { <li><i class="bi bi-telephone"></i> @k.Telefon</li> }
-                            </ul>
-                            <a asp-controller="Home" asp-action="Hakkimizda" asp-fragment="klinik-@k.Id" class="btn btn-outline-success btn-sm">Çalışma saatleri</a>
-                        </div>
-                    </div>
+                    <article class="clinic-card">
+                        <h3>@k.Ad</h3>
+                        @if (!string.IsNullOrWhiteSpace(k.Aciklama)) { <p class="text-muted mb-0">@k.Aciklama</p> }
+                        <ul>
+                            @if (!string.IsNullOrWhiteSpace(k.Adres)) { <li><i class="bi bi-geo-alt"></i> @k.Adres</li> }
+                            @if (!string.IsNullOrWhiteSpace(k.Telefon)) { <li><i class="bi bi-telephone"></i> @k.Telefon</li> }
+                            @if (!string.IsNullOrWhiteSpace(k.Eposta)) { <li><i class="bi bi-envelope"></i> @k.Eposta</li> }
+                        </ul>
+                    </article>
                 </div>
             }
         </div>
     </section>
 }
 
-<section class="mb-5">
-    <div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+<section class="section">
+    <div class="section-head">
         <div>
-            <h2 class="section-title mb-1">Hizmetlerimiz</h2>
-            <div class="section-sub">Süre ve ücret bilgileriyle klinikte sunulan hizmetler</div>
+            <div class="eyebrow">02 &mdash; Hizmetler</div>
+            <h2 class="section-title">Süre ve ücretiyle sunduğumuz hizmetler</h2>
         </div>
+        @if (User.IsInRole(Roller.Uye))
+        {
+            <a asp-controller="Randevu" asp-action="Create" class="btn btn-outline-success">Randevu al</a>
+        }
     </div>
     @if (hizmetler.Count == 0)
     {
@@ -133,50 +99,55 @@
     }
     else
     {
-        <div class="row g-4">
+        <div class="service-list">
             @foreach (var h in hizmetler)
             {
-                <div class="col-md-6 col-lg-4">
-                    <div class="card h-100 hover-lift">
-                        <div class="card-body p-4 d-flex flex-column">
-                            <h5 class="card-title mb-1">@h.Ad</h5>
-                            <div class="small text-success mb-2"><i class="bi bi-hospital"></i> @h.Klinik?.Ad</div>
-                            <p class="card-text text-muted flex-grow-1">@(string.IsNullOrWhiteSpace(h.Aciklama) ? "Uzman hekimlerimizle sunulan hizmet." : h.Aciklama)</p>
-                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                <span class="badge rounded-pill text-bg-light border"><i class="bi bi-clock"></i> @h.SureDakika dk</span>
-                                <span class="price-tag">@h.Ucret.ToString("N0") ₺</span>
-                            </div>
-                        </div>
+                <div class="service-row">
+                    <div>
+                        <div class="service-name">@h.Ad</div>
+                        <div class="service-desc">@(string.IsNullOrWhiteSpace(h.Aciklama) ? "Uzman hekimlerimizle sunulan hizmet." : h.Aciklama)</div>
                     </div>
+                    <div class="service-clinic">@h.Klinik?.Ad</div>
+                    <div class="service-time"><i class="bi bi-clock"></i> @h.SureDakika dk</div>
+                    <div class="price-tag">@h.Ucret.ToString("N0") ₺</div>
                 </div>
             }
         </div>
     }
 </section>
 
-<section class="mb-5">
-    <h2 class="section-title mb-4">Nasıl çalışır?</h2>
+<section class="section">
+    <div class="eyebrow">03 &mdash; Nasıl çalışır</div>
+    <h2 class="section-title mb-4">Üç adımda randevu</h2>
     <div class="row g-4">
-        <div class="col-md-4 d-flex gap-3">
-            <span class="step-number flex-shrink-0">1</span>
-            <div><h6 class="mb-1">Üye olun, hayvanınızı ekleyin</h6><div class="text-muted small">Tür, ırk, doğum tarihi ve kilo bilgisiyle evcil hayvanlarınızı kaydedin.</div></div>
+        <div class="col-md-4 step">
+            <div class="step-number">1</div>
+            <h3>Üye olun, hayvanınızı ekleyin</h3>
+            <p>Tür, ırk, doğum tarihi ve kilo bilgisiyle evcil hayvanlarınızı kaydedin.</p>
         </div>
-        <div class="col-md-4 d-flex gap-3">
-            <span class="step-number flex-shrink-0">2</span>
-            <div><h6 class="mb-1">Hizmet ve hekimi seçin</h6><div class="text-muted small">Uygun saatler anında listelenir; randevunuz "Bekliyor" durumunda oluşur.</div></div>
+        <div class="col-md-4 step">
+            <div class="step-number">2</div>
+            <h3>Hizmet ve hekimi seçin</h3>
+            <p>Hekimin müsait olduğu saatler listelenir; randevunuz "Bekliyor" durumunda oluşur.</p>
         </div>
-        <div class="col-md-4 d-flex gap-3">
-            <span class="step-number flex-shrink-0">3</span>
-            <div><h6 class="mb-1">Onay ve takip</h6><div class="text-muted small">Hekim onaylar; muayene sonrası notlar ve aşı takvimi hesabınızda görünür.</div></div>
+        <div class="col-md-4 step">
+            <div class="step-number">3</div>
+            <h3>Onay ve takip</h3>
+            <p>Hekim onaylar; muayene notları ve aşı takvimi hesabınızda görünür.</p>
         </div>
     </div>
 </section>
 
 @if (veterinerler.Count > 0)
 {
-    <section class="mb-5">
-        <h2 class="section-title mb-1">Veteriner Ekibimiz</h2>
-        <div class="section-sub mb-3">Uzmanlık alanlarına göre görev yapan hekimlerimiz</div>
+    <section class="section">
+        <div class="section-head">
+            <div>
+                <div class="eyebrow">04 &mdash; Ekibimiz</div>
+                <h2 class="section-title">Uzmanlık alanlarına göre hekimlerimiz</h2>
+            </div>
+            <a asp-controller="Home" asp-action="Ekibimiz" class="btn btn-ghost">Tüm ekip &rarr;</a>
+        </div>
         <div class="row g-4">
             @foreach (var v in veterinerler)
             {
@@ -185,29 +156,30 @@
                 </div>
             }
         </div>
-        <div class="mt-3"><a asp-controller="Home" asp-action="Ekibimiz" class="btn btn-outline-success btn-sm">Tüm ekibi ve uzmanlık alanlarını gör</a></div>
     </section>
 }
 
-<section class="ai-banner mb-2">
-    <div class="row align-items-center g-3">
-        <div class="col-lg-8">
-            <span class="hero-chip mb-2"><i class="bi bi-stars"></i> MCP ile yapay zekâ entegrasyonu</span>
-            <h2 class="h3 mb-2">Yapay zekâ asistanına sorun: “Pamuk'un bir sonraki aşısı ne zaman?”</h2>
-            <p class="mb-0 text-white-50">
-                Uygulamamız bir MCP sunucusu sunar. Claude Desktop ya da VS Code gibi asistanlar; uygun saatleri sorgulayabilir,
-                aşı takvimini okuyabilir ve sizin adınıza randevu oluşturabilir. Yalnızca kendi verilerinize erişirler.
-            </p>
-        </div>
-        <div class="col-lg-4 text-lg-end">
-            @if (girisYapti)
-            {
-                <a asp-controller="Asistan" asp-action="Index" class="btn btn-accent btn-lg"><i class="bi bi-chat-dots"></i> Asistanı Dene</a>
-            }
-            else
-            {
-                <a asp-controller="Account" asp-action="Login" class="btn btn-accent btn-lg">Giriş yapıp dene</a>
-            }
+<section class="section pb-2">
+    <div class="ai-banner">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <div class="eyebrow mb-2">Yapay zekâ &middot; MCP</div>
+                <h2 class="h3 mb-2">Asistanınıza sorun: &ldquo;Pamuk'un bir sonraki aşısı ne zaman?&rdquo;</h2>
+                <p class="mb-0">
+                    Uygulama bir MCP sunucusu sunar. Claude Desktop ya da VS Code gibi asistanlar uygun saatleri sorgulayabilir,
+                    aşı takvimini okuyabilir ve sizin adınıza randevu oluşturabilir; yalnızca kendi verilerinize erişirler.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                @if (girisYapti)
+                {
+                    <a asp-controller="Asistan" asp-action="Index" class="btn btn-accent btn-lg">Asistanı dene</a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-accent btn-lg">Giriş yapıp dene</a>
+                }
+            </div>
         </div>
     </div>
 </section>
