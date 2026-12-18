@@ -262,6 +262,136 @@ public class RandevuService : IRandevuService
         return RandevuSonuc.Ok(randevu);
     }
 
+    public async Task<RandevuSonuc> GuncelleAsync(int randevuId, string uyeId, DateTime baslangic, string? uyeNotu)
+    {
+        var randevu = await _db.Randevular
+            .Include(r => r.EvcilHayvan)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+
+        // Başkasının randevusu "bulunamadı" gibi davranır
+        if (randevu?.EvcilHayvan is null || randevu.EvcilHayvan.SahipId != uyeId)
+            return RandevuSonuc.Hatali("Randevu bulunamadı.");
+
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+            return RandevuSonuc.Hatali("Yalnızca onay bekleyen randevular düzenlenebilir.");
+
+        if (uyeNotu?.Trim().Length > 500)
+            return RandevuSonuc.Hatali("Not en fazla 500 karakter olabilir.");
+
+        var neden = await UygunsuzlukNedeniAsync(randevu.VeterinerId, randevu.HizmetId, baslangic, randevu.Id);
+        if (neden is not null)
+            return RandevuSonuc.Hatali(neden);
+
+        var sure = await _db.Hizmetler.Where(h => h.Id == randevu.HizmetId).Select(h => h.SureDakika).FirstAsync();
+        randevu.BaslangicZamani = baslangic;
+        randevu.BitisZamani = baslangic.AddMinutes(sure);
+        randevu.UyeNotu = string.IsNullOrWhiteSpace(uyeNotu) ? null : uyeNotu.Trim();
+        await _db.SaveChangesAsync();
+        return RandevuSonuc.Ok(randevu);
+    }
+
+    public async Task<RandevuSonuc> SilAsync(int randevuId, string kullaniciId, bool adminMi)
+    {
+        var randevu = await _db.Randevular
+            .Include(r => r.EvcilHayvan)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+
+        if (randevu is null)
+            return RandevuSonuc.Hatali("Randevu bulunamadı.");
+
+        if (!adminMi)
+        {
+            if (randevu.EvcilHayvan?.SahipId != kullaniciId)
+                return RandevuSonuc.Hatali("Randevu bulunamadı.");
+            if (randevu.Durum is not (RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi))
+                return RandevuSonuc.Hatali("Yalnızca reddedilmiş ya da iptal edilmiş randevular silinebilir.");
+        }
+
+        _db.Randevular.Remove(randevu);   // muayene notu ilişkisi Cascade ile silinir
+        await _db.SaveChangesAsync();
+        return RandevuSonuc.Ok(randevu);
+    }
+
+    public async Task<List<UygunVeteriner>> UygunVeterinerleriGetirAsync(int hizmetId, DateOnly tarih)
+    {
+        var veterinerler = await _db.Veterinerler.AsNoTracking()
+            .Where(v => v.Aktif && v.Hizmetler.Any(h => h.Id == hizmetId))
+            .OrderBy(v => v.Ad).ThenBy(v => v.Soyad)
+            .Select(v => new { v.Id, v.Ad, v.Soyad, v.Unvan })
+            .ToListAsync();
+
+        var sonuc = new List<UygunVeteriner>();
+        foreach (var v in veterinerler)
+        {
+            var saatler = await UygunSaatleriGetirAsync(v.Id, hizmetId, tarih);
+            sonuc.Add(new UygunVeteriner(v.Id, v.Ad + " " + v.Soyad, v.Unvan,
+                saatler.Select(s => s.ToString("HH:mm")).ToList()));
+        }
+        return sonuc;
+    }
+
+    public async Task<List<HizmetRaporSatiri>> HizmetRaporuAsync(DateOnly? baslangic, DateOnly? bitis)
+    {
+        var sorgu = _db.Randevular.AsNoTracking()
+            .Where(r => r.Durum != RandevuDurumu.Reddedildi && r.Durum != RandevuDurumu.IptalEdildi);
+        if (baslangic is not null)
+        {
+            var bas = baslangic.Value.ToDateTime(TimeOnly.MinValue);
+            sorgu = sorgu.Where(r => r.BaslangicZamani >= bas);
+        }
+        if (bitis is not null)
+        {
+            var bit = bitis.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            sorgu = sorgu.Where(r => r.BaslangicZamani < bit);
+        }
+
+        // SQLite decimal toplamını desteklemediği için toplam bellekte hesaplanır
+        var satirlar = await sorgu
+            .Select(r => new { r.HizmetId, HizmetAdi = r.Hizmet!.Ad, r.Hizmet.Ucret, r.Durum })
+            .ToListAsync();
+
+        return satirlar
+            .GroupBy(r => new { r.HizmetId, r.HizmetAdi })
+            .Select(g => new HizmetRaporSatiri(g.Key.HizmetId, g.Key.HizmetAdi,
+                g.Count(),
+                g.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
+                g.Count(r => r.Durum == RandevuDurumu.Bekliyor),
+                g.Where(r => r.Durum == RandevuDurumu.Tamamlandi).Sum(r => r.Ucret)))
+            .OrderByDescending(x => x.Ciro).ThenByDescending(x => x.ToplamRandevu)
+            .ToList();
+    }
+
+    public async Task<HayvanAsiOzeti?> HayvanAsiGecmisiAsync(string uyeId, string hayvanAdi)
+    {
+        hayvanAdi = (hayvanAdi ?? string.Empty).Trim();
+        if (hayvanAdi.Length == 0) return null;
+
+        // Yalnızca üyenin kendi hayvanları aranır; ad büyük/küçük harf ayrımı yapmaz
+        var hayvanlar = await _db.EvcilHayvanlar.AsNoTracking()
+            .Where(h => h.SahipId == uyeId)
+            .ToListAsync();
+        var hayvan = hayvanlar.FirstOrDefault(h =>
+            string.Equals(h.Ad, hayvanAdi, StringComparison.CurrentCultureIgnoreCase));
+        if (hayvan is null) return null;
+
+        var kayitlar = await _db.AsiKayitlari.AsNoTracking()
+            .Where(a => a.EvcilHayvanId == hayvan.Id)
+            .OrderBy(a => a.UygulamaTarihi)
+            .ToListAsync();
+
+        var bugun = DateOnly.FromDateTime(DateTime.Today);
+        var gecmis = kayitlar.Where(a => a.UygulamaTarihi <= bugun).ToList();
+        var yaklasan = kayitlar.Where(a => a.SonrakiDozTarihi != null)
+            .OrderBy(a => a.SonrakiDozTarihi).ToList();
+        return new HayvanAsiOzeti(hayvan.Id, hayvan.Ad, gecmis, yaklasan);
+    }
+
+    public Task<List<Hizmet>> HizmetleriListeleAsync() =>
+        _db.Hizmetler.AsNoTracking().Where(h => h.Aktif).OrderBy(h => h.Ad).ToListAsync();
+
+    public Task<List<EvcilHayvan>> UyeHayvanlariAsync(string uyeId) =>
+        _db.EvcilHayvanlar.AsNoTracking().Where(h => h.SahipId == uyeId).OrderBy(h => h.Ad).ToListAsync();
+
     public async Task<List<AsiKaydi>> AsiTakvimiAsync(string uyeId, int gun)
     {
         var sinir = DateOnly.FromDateTime(DateTime.Today).AddDays(gun);

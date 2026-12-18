@@ -10,6 +10,16 @@ public record RandevuSonuc(bool Basarili, string? Hata = null, Randevu? Randevu 
     public static RandevuSonuc Hatali(string hata) => new(false, hata);
 }
 
+/// <summary>Bir veterinerin belirli günde boş olan başlangıç saatleri.</summary>
+public record UygunVeteriner(int VeterinerId, string AdSoyad, string? Unvan, List<string> Saatler);
+
+/// <summary>Hizmet bazlı rapor satırı: randevu sayıları ve (tamamlanan randevulardan) ciro.</summary>
+public record HizmetRaporSatiri(int HizmetId, string HizmetAdi, int ToplamRandevu, int TamamlananRandevu,
+    int BekleyenRandevu, decimal Ciro);
+
+/// <summary>Bir evcil hayvanın aşı özeti: yapılmış aşılar ve sonraki doz tarihi gelecek olanlar.</summary>
+public record HayvanAsiOzeti(int HayvanId, string HayvanAdi, List<AsiKaydi> Gecmis, List<AsiKaydi> Yaklasan);
+
 /// <summary>
 /// Randevu iş kuralları. MVC controller'ları, REST API ve MCP sunucusu
 /// aynı servisi kullanır; böylece kurallar tek yerde tutulur.
@@ -56,6 +66,30 @@ public interface IRandevuService
 
     /// <summary>Üyenin hayvanlarının, verilen gün içinde sonraki dozu gelen (ya da geciken) aşılarını listeler.</summary>
     Task<List<AsiKaydi>> AsiTakvimiAsync(string uyeId, int gun);
+
+    /// <summary>Üye, bekleyen randevusunun zamanını/notunu değiştirir (çakışma yeniden denetlenir).</summary>
+    Task<RandevuSonuc> GuncelleAsync(int randevuId, string uyeId, DateTime baslangic, string? uyeNotu);
+
+    /// <summary>
+    /// Randevuyu siler. Admin her randevuyu silebilir; üye yalnızca kendisine ait
+    /// reddedilmiş ya da iptal edilmiş randevuyu silebilir.
+    /// </summary>
+    Task<RandevuSonuc> SilAsync(int randevuId, string kullaniciId, bool adminMi);
+
+    /// <summary>Seçilen hizmeti veren veterinerleri ve o gün boş saatlerini döner (boş günü olmayanlar da listelenir).</summary>
+    Task<List<UygunVeteriner>> UygunVeterinerleriGetirAsync(int hizmetId, DateOnly tarih);
+
+    /// <summary>Hizmet türüne göre randevu sayısı ve ciro raporu (isteğe bağlı tarih aralığı).</summary>
+    Task<List<HizmetRaporSatiri>> HizmetRaporuAsync(DateOnly? baslangic, DateOnly? bitis);
+
+    /// <summary>Üyenin, adıyla belirtilen hayvanının tüm aşı kayıtları (geçmiş + yaklaşan). Hayvan yoksa null.</summary>
+    Task<HayvanAsiOzeti?> HayvanAsiGecmisiAsync(string uyeId, string hayvanAdi);
+
+    /// <summary>Aktif hizmetleri (süre ve ücretiyle) listeler.</summary>
+    Task<List<Hizmet>> HizmetleriListeleAsync();
+
+    /// <summary>Üyenin yalnızca kendi evcil hayvanlarını listeler.</summary>
+    Task<List<EvcilHayvan>> UyeHayvanlariAsync(string uyeId);
 
     /// <summary>Randevuyu getirir; sahiplik/yetki kontrolü yapar, yetkisizse null döner.</summary>
     Task<Randevu?> GetirAsync(int randevuId, string kullaniciId, bool adminMi);
