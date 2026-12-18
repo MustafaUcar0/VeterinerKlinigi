@@ -81,6 +81,26 @@ public class RandevularApiController : ControllerBase
         return CreatedAtAction(nameof(Getir), new { id = sonuc.Randevu.Id }, Esle(randevu!));
     }
 
+    /// <summary>Üye, bekleyen randevusunun zamanını/notunu değiştirir.</summary>
+    // PUT api/randevular/5
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = Roller.Uye)]
+    public async Task<ActionResult> Guncelle(int id, RandevuGuncelleIstegi istek)
+    {
+        var sonuc = await _randevuService.GuncelleAsync(id, KullaniciId, istek.Baslangic!.Value, istek.UyeNotu);
+        return sonuc.Basarili ? NoContent() : HataDon(sonuc);
+    }
+
+    /// <summary>Randevuyu siler (Admin: hepsi; üye: kendi reddedilmiş/iptal edilmiş randevusu).</summary>
+    // DELETE api/randevular/5
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = $"{Roller.Admin},{Roller.Uye}")]
+    public async Task<ActionResult> Sil(int id)
+    {
+        var sonuc = await _randevuService.SilAsync(id, KullaniciId, AdminMi);
+        return sonuc.Basarili ? NoContent() : HataDon(sonuc);
+    }
+
     // POST api/randevular/5/iptal
     [HttpPost("{id:int}/iptal")]
     [Authorize(Roles = Roller.Uye)]

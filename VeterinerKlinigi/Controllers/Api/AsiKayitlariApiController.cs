@@ -31,4 +31,21 @@ public class AsiKayitlariApiController : ControllerBase
             .Select(a => new AsiDto(a.Id, a.EvcilHayvanId, a.EvcilHayvan?.Ad, a.AsiAdi, a.UygulamaTarihi, a.SonrakiDozTarihi))
             .ToList();
     }
+
+    /// <summary>Bir evcil hayvanın aşı geçmişi ve sonraki doz tarihleri (hayvan adıyla; yalnızca kendi hayvanı).</summary>
+    // GET api/asi-takvimi/hayvan/Pamuk
+    [HttpGet("hayvan/{hayvanAdi}")]
+    public async Task<ActionResult<AsiGecmisiDto>> HayvanAsiGecmisi(string hayvanAdi)
+    {
+        var uyeId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var ozet = await _randevuService.HayvanAsiGecmisiAsync(uyeId, hayvanAdi);
+        if (ozet is null)
+            return NotFound(new HataDto("Bu adla bir evcil hayvanınız bulunamadı."));
+
+        AsiDto Esle(Models.AsiKaydi a) =>
+            new(a.Id, a.EvcilHayvanId, ozet.HayvanAdi, a.AsiAdi, a.UygulamaTarihi, a.SonrakiDozTarihi);
+
+        return new AsiGecmisiDto(ozet.HayvanId, ozet.HayvanAdi,
+            ozet.Gecmis.Select(Esle).ToList(), ozet.Yaklasan.Select(Esle).ToList());
+    }
 }
