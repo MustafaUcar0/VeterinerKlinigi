@@ -1,0 +1,98 @@
+@model VeterinerKlinigi.Areas.Admin.ViewModels.VeritabaniViewModel
+@{
+    ViewData["Title"] = "Veritabanı";
+}
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-database text-success"></i> Veritabanı</h1>
+        <p class="text-muted mb-0">
+            Sistemdeki kullanıcılar ve tüm tabloların kayıtları. Sayfa yalnızca görüntülemeye yöneliktir.
+        </p>
+    </div>
+    <a asp-area="Admin" asp-controller="Panel" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> Panele dön
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    @foreach (var t in Model.TabloSayilari)
+    {
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="card h-100"><div class="card-body py-3">
+                <div class="text-muted small">@t.Key</div>
+                <div class="fs-3 fw-semibold">@t.Value</div>
+            </div></div>
+        </div>
+    }
+</div>
+
+<h2 class="h5 mt-4">Kullanıcılar</h2>
+<p class="text-muted small">Şifreler veritabanında geri döndürülemez (hash) biçimde saklanır; bu nedenle burada gösterilemez.</p>
+<div class="table-responsive mb-4"><table class="table table-sm align-middle">
+    <thead><tr><th>Ad soyad</th><th>E-posta</th><th>Rol</th><th>Hayvan</th><th>Kayıt tarihi</th></tr></thead>
+    <tbody>
+    @foreach (var k in Model.Kullanicilar)
+    {
+        <tr>
+            <td>@k.AdSoyad</td>
+            <td>@k.Eposta</td>
+            <td>@(k.Roller.Count == 0 ? "-" : string.Join(", ", k.Roller))</td>
+            <td>@k.HayvanSayisi</td>
+            <td>@k.KayitTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+        </tr>
+    }
+    </tbody>
+</table></div>
+
+<h2 class="h5 mt-4">Evcil hayvanlar</h2>
+<div class="table-responsive mb-4"><table class="table table-sm align-middle">
+    <thead><tr><th>#</th><th>Ad</th><th>Tür</th><th>Irk</th><th>Kilo</th><th>Sahibi</th></tr></thead>
+    <tbody>
+    @foreach (var h in Model.Hayvanlar)
+    {
+        <tr><td>@h.Id</td><td>@h.Ad</td><td>@h.Tur</td><td>@(h.Irk ?? "-")</td><td>@h.Kilo</td><td>@h.Sahip?.Email</td></tr>
+    }
+    @if (!Model.Hayvanlar.Any()) { <tr><td colspan="6" class="text-muted">Kayıt yok.</td></tr> }
+    </tbody>
+</table></div>
+
+<h2 class="h5 mt-4">Aşı kayıtları</h2>
+<div class="table-responsive mb-4"><table class="table table-sm align-middle">
+    <thead><tr><th>#</th><th>Hayvan</th><th>Aşı</th><th>Uygulama</th><th>Sonraki doz</th></tr></thead>
+    <tbody>
+    @foreach (var a in Model.Asilar)
+    {
+        <tr><td>@a.Id</td><td>@a.EvcilHayvan?.Ad</td><td>@a.AsiAdi</td><td>@a.UygulamaTarihi.ToString("dd.MM.yyyy")</td><td>@(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td></tr>
+    }
+    @if (!Model.Asilar.Any()) { <tr><td colspan="5" class="text-muted">Kayıt yok.</td></tr> }
+    </tbody>
+</table></div>
+
+<h2 class="h5 mt-4">Randevular</h2>
+<div class="table-responsive mb-4"><table class="table table-sm align-middle">
+    <thead><tr><th>#</th><th>Zaman</th><th>Hayvan</th><th>Üye</th><th>Hizmet</th><th>Veteriner</th><th>Durum</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Randevular)
+    {
+        <tr>
+            <td>@r.Id</td><td>@r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</td>
+            <td>@r.EvcilHayvan?.Ad</td><td>@r.EvcilHayvan?.Sahip?.Email</td>
+            <td>@r.Hizmet?.Ad</td><td>@r.Veteriner?.Ad @r.Veteriner?.Soyad</td><td>@r.Durum</td>
+        </tr>
+    }
+    @if (!Model.Randevular.Any()) { <tr><td colspan="7" class="text-muted">Kayıt yok.</td></tr> }
+    </tbody>
+</table></div>
+
+<h2 class="h5 mt-4">Muayene notları</h2>
+<div class="table-responsive mb-4"><table class="table table-sm align-middle">
+    <thead><tr><th>#</th><th>Randevu</th><th>Hayvan</th><th>Teşhis</th><th>Tedavi</th></tr></thead>
+    <tbody>
+    @foreach (var n in Model.Notlar)
+    {
+        <tr><td>@n.Id</td><td>@n.RandevuId</td><td>@n.Randevu?.EvcilHayvan?.Ad</td><td>@n.Teshis</td><td>@(n.Tedavi ?? "-")</td></tr>
+    }
+    @if (!Model.Notlar.Any()) { <tr><td colspan="5" class="text-muted">Kayıt yok.</td></tr> }
+    </tbody>
+</table></div>
