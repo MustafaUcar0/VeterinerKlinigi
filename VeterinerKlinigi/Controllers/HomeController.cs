@@ -19,11 +19,16 @@ public class HomeController : Controller
     // Karşılama sayfası: hizmetler ve veteriner kadrosu veritabanından listelenir
     public async Task<IActionResult> Index()
     {
+        ViewBag.Klinikler = await _context.Klinikler.AsNoTracking()
+            .Where(k => k.Aktif).OrderBy(k => k.Ad).ToListAsync();
         ViewBag.Hizmetler = await _context.Hizmetler.AsNoTracking()
-            .Where(h => h.Aktif).OrderBy(h => h.Ad).Take(6).ToListAsync();
+            .Include(h => h.Klinik)
+            .Where(h => h.Aktif && h.Klinik!.Aktif).OrderBy(h => h.Klinik!.Ad).ThenBy(h => h.Ad).Take(9).ToListAsync();
         ViewBag.Veterinerler = await _context.Veterinerler.AsNoTracking()
+            .Include(v => v.Klinik)
             .Include(v => v.UzmanlikAlanlari)
-            .Where(v => v.Aktif).OrderBy(v => v.Ad).Take(4).ToListAsync();
+            .Include(v => v.Hizmetler)
+            .Where(v => v.Aktif && v.Klinik!.Aktif).OrderBy(v => v.Ad).Take(4).ToListAsync();
         ViewBag.HizmetSayisi = await _context.Hizmetler.CountAsync(h => h.Aktif);
         ViewBag.VeterinerSayisi = await _context.Veterinerler.CountAsync(v => v.Aktif);
         ViewBag.TamamlananRandevu = await _context.Randevular.CountAsync(r => r.Durum == RandevuDurumu.Tamamlandi);
@@ -33,10 +38,27 @@ public class HomeController : Controller
     // Klinik hakkında bilgi ve çalışma saatleri
     public async Task<IActionResult> Hakkimizda()
     {
-        var saatler = await _context.CalismaSaatleri.AsNoTracking().ToListAsync();
-        // Pazartesi'den Pazar'a sıralı
-        var sirali = saatler.OrderBy(c => c.Gun == DayOfWeek.Sunday ? 7 : (int)c.Gun).ToList();
-        return View(sirali);
+        var klinikler = await _context.Klinikler.AsNoTracking()
+            .Include(k => k.CalismaSaatleri)
+            .Where(k => k.Aktif).OrderBy(k => k.Ad).ToListAsync();
+        return View(klinikler);
+    }
+
+    // Veteriner ekibi: uzmanlık alanları ve verdikleri hizmetler (isteğe bağlı klinik süzgeci)
+    public async Task<IActionResult> Ekibimiz(int? klinikId)
+    {
+        var sorgu = _context.Veterinerler.AsNoTracking()
+            .Include(v => v.Klinik)
+            .Include(v => v.UzmanlikAlanlari)
+            .Include(v => v.Hizmetler)
+            .Where(v => v.Aktif && v.Klinik!.Aktif);
+        if (klinikId != null)
+            sorgu = sorgu.Where(v => v.KlinikId == klinikId);
+
+        ViewBag.Klinikler = await _context.Klinikler.AsNoTracking()
+            .Where(k => k.Aktif).OrderBy(k => k.Ad).ToListAsync();
+        ViewBag.SeciliKlinikId = klinikId;
+        return View(await sorgu.OrderBy(v => v.Klinik!.Ad).ThenBy(v => v.Ad).ToListAsync());
     }
 
     // UseStatusCodePagesWithReExecute tarafından çağrılır (404, 403 vb.)

@@ -114,8 +114,10 @@ public class RandevuController : Controller
     [Authorize(Roles = Roller.Uye)]
     public async Task<IActionResult> VeterinerleriGetir(int hizmetId)
     {
+        var hizmetKlinikId = await _context.Hizmetler.Where(h => h.Id == hizmetId)
+            .Select(h => (int?)h.KlinikId).FirstOrDefaultAsync();
         var liste = await _context.Veterinerler.AsNoTracking()
-            .Where(v => v.Aktif && v.Hizmetler.Any(h => h.Id == hizmetId))
+            .Where(v => v.Aktif && v.KlinikId == hizmetKlinikId && v.Hizmetler.Any(h => h.Id == hizmetId))
             .OrderBy(v => v.Ad).ThenBy(v => v.Soyad)
             .Select(v => new { id = v.Id, ad = (v.Unvan + " " + v.Ad + " " + v.Soyad).Trim() })
             .ToListAsync();
@@ -289,16 +291,20 @@ public class RandevuController : Controller
         ViewBag.Hayvanlar = new SelectList(hayvanlar, nameof(EvcilHayvan.Id), nameof(EvcilHayvan.Ad), model.EvcilHayvanId);
 
         var hizmetler = await _context.Hizmetler.AsNoTracking()
-            .Where(h => h.Aktif).OrderBy(h => h.Ad)
-            .Select(h => new { h.Id, Metin = h.Ad + " (" + h.SureDakika + " dk, " + h.Ucret + " TL)" })
+            .Where(h => h.Aktif && h.Klinik!.Aktif).OrderBy(h => h.Klinik!.Ad).ThenBy(h => h.Ad)
+            .Select(h => new { h.Id, Metin = h.Klinik!.Ad + " - " + h.Ad + " (" + h.SureDakika + " dk, " + h.Ucret + " TL)" })
             .ToListAsync();
+        ViewBag.Klinikler = await _context.Klinikler.AsNoTracking()
+            .Where(k => k.Aktif).OrderBy(k => k.Ad).ToListAsync();
         ViewBag.Hizmetler = new SelectList(hizmetler, "Id", "Metin", model.HizmetId);
 
         if (model.HizmetId != null)
         {
             var hizmetId = model.HizmetId;
+            var hizmetKlinikId = await _context.Hizmetler.Where(h => h.Id == hizmetId)
+                .Select(h => (int?)h.KlinikId).FirstOrDefaultAsync();
             var vets = await _context.Veterinerler.AsNoTracking()
-                .Where(v => v.Aktif && v.Hizmetler.Any(h => h.Id == hizmetId))
+                .Where(v => v.Aktif && v.KlinikId == hizmetKlinikId && v.Hizmetler.Any(h => h.Id == hizmetId))
                 .OrderBy(v => v.Ad)
                 .ToListAsync();
             ViewBag.Veterinerler = new SelectList(vets, nameof(Veteriner.Id), nameof(Veteriner.AdSoyad), model.VeterinerId);
