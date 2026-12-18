@@ -2,8 +2,8 @@
 
 | Öğrenci No | Ad Soyad | Ders Grubu |
 |---|---|---|
-| (eklenecek) | Mustafa Uçar | 2-A |
-| (eklenecek) | Beyzanur Öztürk | 2-A |
+| g231210016 | Mustafa Uçar | 2-A |
+| g231210093 | Beyzanur Öztürk | 2-A |
 
 **GitHub:** https://github.com/MustafaUcar0/VeterinerKlinigi
 
@@ -189,7 +189,7 @@ Veritabanı SQLite kullanır; bağlantı dizesi appsettings.json içindeki Defau
 
 ## İlk Kullanım
 
-1. Varsayılan admin hesabı `ogrencinumarasi@sakarya.edu.tr` / `sau` ile **Giriş** sayfasından oturum açın.
+1. Varsayılan admin hesabı `g231210016@sakarya.edu.tr` / `sau` ile **Giriş** sayfasından oturum açın.
 2. **Yönetim > Hizmetler** bölümünden hizmetleri ekleyin.
 3. **Yönetim > Veterinerler** bölümünden veteriner ekleyin; detay sayfasında müsaitlik saatlerini tanımlayın ve giriş hesabı oluşturun.
 
