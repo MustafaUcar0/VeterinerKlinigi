@@ -19,6 +19,7 @@ else
             <thead>
                 <tr>
                     <th>Veteriner</th>
+                    <th>Klinik</th>
                     <th>Uzmanlık Alanları</th>
                     <th>Hizmet Sayısı</th>
                     <th>Durum</th>
@@ -30,6 +31,7 @@ else
                 {
                     <tr>
                         <td class="fw-semibold">@v.AdSoyad</td>
+                        <td>@v.Klinik?.Ad</td>
                         <td>
                             @if (v.UzmanlikAlanlari.Any())
                             {

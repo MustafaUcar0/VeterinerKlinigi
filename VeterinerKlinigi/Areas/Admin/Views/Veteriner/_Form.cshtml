@@ -3,6 +3,14 @@
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
+<div class="mb-3">
+    <label asp-for="KlinikId" class="form-label"></label>
+    <select asp-for="KlinikId" asp-items="Model.Klinikler" class="form-select">
+        <option value="">Seçiniz...</option>
+    </select>
+    <span asp-validation-for="KlinikId" class="text-danger"></span>
+</div>
+
 <div class="row">
     <div class="col-sm-4 mb-3">
         <label asp-for="Unvan" class="form-label"></label>
@@ -46,9 +54,10 @@
     {
         <div class="text-muted small">Önce Hizmetler bölümünden hizmet ekleyin.</div>
     }
+    <span asp-validation-for="SeciliHizmetIdleri" class="text-danger d-block"></span>
     @foreach (var h in Model.Hizmetler)
     {
-        <div class="form-check">
+        <div class="form-check hizmet-secenek" data-klinik="@Model.HizmetKlinikleri[int.Parse(h.Value)]">
             <input class="form-check-input" type="checkbox" name="SeciliHizmetIdleri" value="@h.Value"
                    id="hizmet-@h.Value" checked="@Model.SeciliHizmetIdleri.Contains(int.Parse(h.Value))" />
             <label class="form-check-label" for="hizmet-@h.Value">@h.Text</label>
@@ -75,3 +84,20 @@
     <input asp-for="Aktif" class="form-check-input" />
     <label asp-for="Aktif" class="form-check-label"></label>
 </div>
+
+<script>
+    // Seçilen kliniğe ait olmayan hizmetler gizlenir ve işaretleri kaldırılır
+    (function () {
+        var klinik = document.getElementById('KlinikId');
+        if (!klinik) return;
+        function suz() {
+            document.querySelectorAll('.hizmet-secenek').forEach(function (div) {
+                var uyuyor = klinik.value && div.getAttribute('data-klinik') === klinik.value;
+                div.style.display = uyuyor ? '' : 'none';
+                if (!uyuyor) div.querySelector('input').checked = false;
+            });
+        }
+        klinik.addEventListener('change', suz);
+        suz();
+    })();
+</script>
