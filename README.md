@@ -23,7 +23,11 @@ ASP.NET Core MVC (.NET 10), C#, Entity Framework Core, LINQ, ASP.NET Core Identi
 
 Kimlik ve roller: ASP.NET Core Identity ile giriş ve çıkış; Admin, Veteriner ve Üye rolleri açılışta otomatik oluşturulur.
 
-Admin paneli (Area): Hizmet ve Veteriner CRUD, veterinerin haftalık müsaitlik saatleri, veterinere giriş hesabı oluşturma.
+Admin paneli (Area): Klinik, Hizmet, Veteriner ve Uzmanlık Alanı CRUD; kliniğin gün gün çalışma saatleri; veterinerin haftalık müsaitlik saatleri; veterinere giriş hesabı oluşturma.
+
+Çoklu klinik: Birden fazla veteriner kliniği tanımlanabilir. Her kliniğin kendi çalışma saatleri, hizmetleri (süre ve ücretle) ve veterinerleri vardır. Hizmet ve veteriner tek bir kliniğe bağlıdır; randevuda seçilen veteriner, hizmetin verildiği klinikte çalışmalıdır. Örnek veride Merkez Veteriner Kliniği ve Sapanca Şube Kliniği hazırdır.
+
+Veteriner ekibi: Her hekim için birden fazla uzmanlık alanı (küçük hayvan, egzotik hayvan, cerrahi, dermatoloji, dahiliye vb.) ve verebildiği hizmetler seçilir. Ana menüdeki Ekibimiz sayfası ekibi kliniğe göre listeler.
 
 Randevu: Üye hayvan, hizmet ve veteriner seçerek randevu alır. RandevuService hizmet süresini de hesaba katarak çalışma saati, veteriner müsaitliği ve mevcut randevularla çakışmayı kontrol eder. Randevu Bekliyor durumunda oluşur; Admin veya ilgili veteriner onaylar, reddeder ya da tamamlar.
 
@@ -43,11 +47,12 @@ Veritabanı Entity Framework Core (code-first) ile oluşturulacaktır. Modeller 
 |---|---|
 | ApplicationUser | Sisteme giriş yapan kullanıcı (ASP.NET Core Identity). Üye (hayvan sahibi), veteriner ve admin rolleri bu sınıfla tutulur. |
 | EvcilHayvan | Üyeye ait evcil hayvan: ad, tür, ırk, cinsiyet, doğum tarihi, kilo. |
-| Veteriner | Klinikte çalışan veteriner hekim ve iletişim bilgileri. |
+| Klinik | Veteriner kliniği: ad, adres, telefon, e-posta. Hizmet, veteriner ve çalışma saatleri kliniğe bağlıdır. |
+| Veteriner | Bir kliniğe bağlı veteriner hekim ve iletişim bilgileri. |
 | UzmanlikAlani | Veterinerlerin uzmanlık alanları (cerrahi, dahiliye vb.). |
 | Hizmet | Klinikte verilen hizmetler; süre (dk) ve ücret bilgisiyle. |
 | Musaitlik | Veterinerin haftalık müsait olduğu saat aralıkları. |
-| CalismaSaati | Kliniğin haftalık açılış-kapanış saatleri. |
+| CalismaSaati | Kliniğe ait haftalık açılış-kapanış saatleri (klinik başına gün başına bir kayıt). |
 | Randevu | Evcil hayvan, hizmet ve veteriner için alınan randevu ve durumu. |
 | MuayeneNotu | Tamamlanan randevu için yazılan teşhis, tedavi ve reçete. |
 | AsiKaydi | Evcil hayvana uygulanan aşılar ve sonraki doz tarihi. |
@@ -177,7 +182,7 @@ erDiagram
 4. `Migrations` klasörü yoksa ilk migration'ı oluşturun: `dotnet tool install --global dotnet-ef` ve ardından `dotnet ef migrations add IlkKurulum` (daha önce `dotnet run` ile `VeterinerKlinigi.db` oluştuysa bu dosyayı silin)
 5. Çalıştırın: `dotnet run`
 
-Uygulama açılışta bekleyen migration'ları uygular; rolleri, admin hesabını ve varsayılan klinik çalışma saatlerini (hafta içi 09:00-18:00, Cumartesi 10:00-14:00, Pazar kapalı) oluşturur.
+Uygulama açılışta bekleyen migration'ları uygular; rolleri, admin hesabını ve örnek klinikleri, hizmetleri, veterinerleri ve varsayılan klinik çalışma saatlerini (hafta içi 09:00-18:00, Cumartesi 10:00-14:00, Pazar kapalı) oluşturur.
 
 Veritabanı SQLite kullanır; bağlantı dizesi appsettings.json içindeki DefaultConnection değeridir (parola içermez).
 
@@ -221,9 +226,12 @@ JSON döner, entity yerine DTO kullanır. Giriş gerektiren uçlar çerez ya da 
 
 | Uç | Yetki | Açıklama | Kodlar |
 |---|---|---|---|
-| `GET /api/hizmetler?ara=&minUcret=&maxUcret=&maxSure=` | Herkes | Aktif hizmetleri filtreler (LINQ) | 200, 400 |
+| `GET /api/klinikler` | Herkes | Aktif klinikler | 200 |
+| `GET /api/klinikler/{id}` | Herkes | Tek klinik | 200, 404 |
+| `GET /api/klinikler/{id}/calisma-saatleri` | Herkes | Kliniğin çalışma saatleri | 200, 404 |
+| `GET /api/hizmetler?klinikId=&ara=&minUcret=&maxUcret=&maxSure=` | Herkes | Aktif hizmetleri filtreler (LINQ) | 200, 400 |
 | `GET /api/hizmetler/{id}` | Herkes | Tek hizmet | 200, 404 |
-| `GET /api/veterinerler?ara=&hizmetId=&uzmanlik=` | Herkes | Aktif veterinerleri filtreler | 200 |
+| `GET /api/veterinerler?klinikId=&ara=&hizmetId=&uzmanlik=` | Herkes | Aktif veterinerleri filtreler | 200 |
 | `GET /api/veterinerler/{id}` | Herkes | Tek veteriner | 200, 404 |
 | `GET /api/veterinerler/{id}/uygun-saatler?hizmetId=&tarih=` | Herkes | Boş saatler | 200, 400, 404 |
 | `GET /api/randevular?durum=&baslangic=&bitis=` | Giriş yapmış | Kullanıcının görebildiği randevular | 200, 400, 401 |
