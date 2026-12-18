@@ -8,6 +8,12 @@ public class Hizmet
 {
     public int Id { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "Klinik seçiniz.")]
+    [Display(Name = "Klinik")]
+    public int KlinikId { get; set; }
+
+    public Klinik? Klinik { get; set; }
+
     [Required(ErrorMessage = "Hizmet adı zorunludur.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "Hizmet adı {2}-{1} karakter arasında olmalıdır.")]
     [Display(Name = "Hizmet Adı")]

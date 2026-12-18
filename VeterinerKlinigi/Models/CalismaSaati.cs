@@ -10,6 +10,12 @@ public class CalismaSaati : IValidatableObject
 {
     public int Id { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "Klinik seçiniz.")]
+    [Display(Name = "Klinik")]
+    public int KlinikId { get; set; }
+
+    public Klinik? Klinik { get; set; }
+
     [Required(ErrorMessage = "Gün seçiniz.")]
     [Display(Name = "Gün")]
     public DayOfWeek Gun { get; set; }
