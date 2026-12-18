@@ -32,6 +32,18 @@
             </div>
 
             <div class="mb-3">
+                <label for="KlinikSecimi" class="form-label">Klinik</label>
+                <select id="KlinikSecimi" class="form-select">
+                    <option value="">Tüm klinikler</option>
+                    @foreach (var k in (List<Klinik>)ViewBag.Klinikler)
+                    {
+                        <option value="@k.Id">@k.Ad</option>
+                    }
+                </select>
+                <div class="form-text">Klinik seçerek hizmet listesini daraltabilirsiniz.</div>
+            </div>
+
+            <div class="mb-3">
                 <label asp-for="HizmetId" class="form-label"></label>
                 <select asp-for="HizmetId" asp-items="(SelectList)ViewBag.Hizmetler" class="form-select">
                     <option value="">Seçiniz...</option>
@@ -96,6 +108,20 @@
             function apiHata(xhr, varsayilan) {
                 return (xhr.responseJSON && xhr.responseJSON.hata) || varsayilan;
             }
+
+            // Klinik seçilince hizmet listesi REST API'den süzülür: GET /api/hizmetler?klinikId=1
+            $('#KlinikSecimi').on('change', function () {
+                var klinikId = $(this).val();
+                doldur($vet, [], 'Önce hizmet seçiniz...');
+                doldur($saat, [], 'Veteriner ve tarih seçiniz...');
+                $.getJSON('/api/hizmetler', klinikId ? { klinikId: klinikId } : {})
+                    .done(function (data) {
+                        doldur($hizmet, data.map(function (h) {
+                            return { value: h.id, text: h.klinikAdi + ' - ' + h.ad + ' (' + h.sureDakika + ' dk, ' + h.ucret + ' TL)' };
+                        }), 'Seçiniz...');
+                    })
+                    .fail(function (xhr) { doldur($hizmet, [], apiHata(xhr, 'Hizmetler alınamadı')); });
+            });
 
             $hizmet.on('change', function () {
                 doldur($saat, [], 'Veteriner ve tarih seçiniz...');
