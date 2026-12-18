@@ -1,10 +1,10 @@
 @{
-    ViewData["Title"] = "Yapay Zekâ Asistanı";
+    ViewData["Title"] = "MCP Asistanı";
 }
 
 <div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
     <div>
-        <h1 class="h3 mb-1"><i class="bi bi-stars text-success"></i> Yapay Zekâ Asistanı</h1>
+        <h1 class="h3 mb-1"><i class="bi bi-tools text-success"></i> MCP Asistanı</h1>
         <p class="text-muted mb-0">
             Bu sayfa, klinik uygulamasının <strong>MCP (Model Context Protocol)</strong> sunucusuna bağlanan bir istemcidir.
             Sorduğunuz her şey için arka planda MCP aracı çağrılır; yalnızca <em>sizin</em> verileriniz döner.
@@ -56,7 +56,7 @@
 
         <div class="card form-card">
             <div class="card-body small">
-                <h2 class="h6"><i class="bi bi-info-circle"></i> Gerçek yapay zekâ asistanı ile bağlantı</h2>
+                <h2 class="h6"><i class="bi bi-info-circle"></i> Harici MCP istemcileri ile bağlantı</h2>
                 <p class="mb-2">
                     VS Code ya da MCP Inspector gibi MCP istemcileri aynı araçlara
                     <code>@(Context.Request.Scheme)://@(Context.Request.Host)/mcp</code> adresinden,
