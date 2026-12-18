@@ -352,11 +352,9 @@ GET /api/randevular/1        (başka bir üye)
 {"hata":"Randevu bulunamadı."}
 ```
 
-Tarayıcıdaki görünümler:
+Tarayıcıdaki görünüm (`GET /api/hizmetler?klinikId=1`):
 
 ![Hizmetler](docs/ekran-goruntuleri/05-rest-api-hizmetler.jpg)
-
-![Randevu](docs/ekran-goruntuleri/16-rest-api-randevu.jpg)
 
 Randevu alma formu da hizmet, hekim ve saat listelerini jQuery ile bu API'den okur.
 
