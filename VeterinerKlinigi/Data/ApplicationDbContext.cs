@@ -16,6 +16,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
+    public DbSet<Klinik> Klinikler => Set<Klinik>();
     public DbSet<Hizmet> Hizmetler => Set<Hizmet>();
     public DbSet<Veteriner> Veterinerler => Set<Veteriner>();
     public DbSet<UzmanlikAlani> UzmanlikAlanlari => Set<UzmanlikAlani>();
@@ -89,9 +90,35 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                .HasIndex(u => u.Ad)
                .IsUnique();
 
-        builder.Entity<Hizmet>()
-               .HasIndex(h => h.Ad)
-               .IsUnique();
+        // ---------- Klinik -> Hizmet / Veteriner / CalismaSaati : bire-çok ----------
+        // Klinik varsayılan (Id = 1) kayıtla başlar; mevcut kayıtlar bu kliniğe bağlanır.
+        builder.Entity<Klinik>().HasData(new Klinik
+        {
+            Id = 1,
+            Ad = "Merkez Veteriner Kliniği",
+            Adres = "Esentepe Kampüsü, Serdivan / Sakarya",
+            Telefon = "0264 000 00 00",
+            Eposta = "merkez@veterinerklinigi.example",
+            Aciklama = "Muayene, aşı, cerrahi ve bakım hizmetleri.",
+            Aktif = true
+        });
+
+        builder.Entity<Hizmet>(e =>
+        {
+            e.HasOne(h => h.Klinik)
+             .WithMany(k => k.Hizmetler)
+             .HasForeignKey(h => h.KlinikId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // Hizmet adı klinik içinde benzersizdir
+            e.HasIndex(h => new { h.KlinikId, h.Ad }).IsUnique();
+        });
+
+        builder.Entity<Veteriner>()
+               .HasOne(v => v.Klinik)
+               .WithMany(k => k.Veterinerler)
+               .HasForeignKey(v => v.KlinikId)
+               .OnDelete(DeleteBehavior.Restrict);
 
         // ---------- Veteriner -> Musaitlik : bire-çok ----------
         builder.Entity<Musaitlik>(e =>
@@ -104,10 +131,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasIndex(m => new { m.VeterinerId, m.Gun });
         });
 
-        // ---------- Klinik çalışma saatleri : her gün için tek kayıt ----------
-        builder.Entity<CalismaSaati>()
-               .HasIndex(c => c.Gun)
-               .IsUnique();
+        // ---------- Klinik çalışma saatleri : klinik başına her gün için tek kayıt ----------
+        builder.Entity<CalismaSaati>(e =>
+        {
+            e.HasOne(c => c.Klinik)
+             .WithMany(k => k.CalismaSaatleri)
+             .HasForeignKey(c => c.KlinikId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasIndex(c => new { c.KlinikId, c.Gun }).IsUnique();
+        });
 
         // ---------- Randevu ----------
         builder.Entity<Randevu>(e =>
