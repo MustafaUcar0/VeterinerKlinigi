@@ -105,6 +105,7 @@ public class KlinikController : Controller
 
         ViewBag.HizmetSayisi = await _context.Hizmetler.CountAsync(h => h.KlinikId == id);
         ViewBag.VeterinerSayisi = await _context.Veterinerler.CountAsync(v => v.KlinikId == id);
+        ViewBag.RandevuSayisi = await RandevuSayisiAsync(id);
         return View(klinik);
     }
 
@@ -115,20 +116,34 @@ public class KlinikController : Controller
         var klinik = await _context.Klinikler.FirstOrDefaultAsync(k => k.Id == id);
         if (klinik == null) return NotFound();
 
-        // Hizmeti ya da veterineri olan klinik silinmez (randevu geçmişi korunur); pasife alınabilir.
-        if (await _context.Hizmetler.AnyAsync(h => h.KlinikId == id) ||
-            await _context.Veterinerler.AnyAsync(v => v.KlinikId == id))
+        // Randevu geçmişi korunur: kliniğin hizmetlerine ya da veterinerlerine ait randevu varsa silinmez.
+        var randevuSayisi = await RandevuSayisiAsync(id);
+        if (randevuSayisi > 0)
         {
-            TempData["Hata"] = $"{klinik.Ad} kliniğine bağlı hizmet ya da veteriner olduğu için silinemez. " +
-                               "Bunun yerine kliniği pasif yapabilirsiniz.";
+            TempData["Hata"] = $"{klinik.Ad} kliniğine ait {randevuSayisi} randevu kaydı olduğu için silinemez. " +
+                               "Bunun yerine kliniği düzenleyip pasif yapabilirsiniz.";
             return RedirectToAction(nameof(Index));
         }
 
-        _context.Klinikler.Remove(klinik);   // çalışma saatleri Cascade ile silinir
+        // Randevusu olmayan kliniğin veterinerleri (müsaitlikleri ve uzmanlık/hizmet bağlantılarıyla)
+        // ve hizmetleri de silinir; çalışma saatleri Cascade ile silinir.
+        await using var islem = await _context.Database.BeginTransactionAsync();
+        var veterinerler = await _context.Veterinerler.Where(v => v.KlinikId == id).ToListAsync();
+        var hizmetler = await _context.Hizmetler.Where(h => h.KlinikId == id).ToListAsync();
+        _context.Veterinerler.RemoveRange(veterinerler);
+        _context.Hizmetler.RemoveRange(hizmetler);
+        _context.Klinikler.Remove(klinik);
         await _context.SaveChangesAsync();
-        TempData["Basari"] = $"{klinik.Ad} silindi.";
+        await islem.CommitAsync();
+
+        TempData["Basari"] = $"{klinik.Ad} silindi" +
+            (hizmetler.Count + veterinerler.Count > 0
+                ? $" ({hizmetler.Count} hizmet ve {veterinerler.Count} veteriner kaydıyla birlikte)." : ".");
         return RedirectToAction(nameof(Index));
     }
+
+    private Task<int> RandevuSayisiAsync(int klinikId) =>
+        _context.Randevular.CountAsync(r => r.Hizmet!.KlinikId == klinikId || r.Veteriner!.KlinikId == klinikId);
 
     // POST: Admin/Klinik/CalismaSaatleriKaydet
     [HttpPost, ValidateAntiForgeryToken]
