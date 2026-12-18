@@ -8,6 +8,10 @@ public class VeterinerFormViewModel
 {
     public int Id { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "Klinik seçiniz.")]
+    [Display(Name = "Klinik")]
+    public int KlinikId { get; set; }
+
     [Required(ErrorMessage = "Ad alanı zorunludur.")]
     [StringLength(50, ErrorMessage = "Ad en fazla {1} karakter olabilir.")]
     [Display(Name = "Ad")]
@@ -52,6 +56,10 @@ public class VeterinerFormViewModel
     public string? YeniUzmanliklar { get; set; }
 
     // Formda seçenek olarak gösterilen listeler (post edilmez)
+    public List<SelectListItem> Klinikler { get; set; } = new();
     public List<SelectListItem> Hizmetler { get; set; } = new();
+
+    /// <summary>Hizmet Id -> bağlı olduğu klinik Id (formda klinik değişince listeyi süzmek için).</summary>
+    public Dictionary<int, int> HizmetKlinikleri { get; set; } = new();
     public List<SelectListItem> UzmanlikAlanlari { get; set; } = new();
 }
