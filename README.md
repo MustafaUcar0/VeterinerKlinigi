@@ -9,9 +9,9 @@
 
 ## Proje Hakkında
 
-Bu proje, Sakarya Üniversitesi Web Programlama dersi (2026-2027 Güz dönemi) kapsamında geliştirilen bir Veteriner Kliniği Randevu ve Hasta Takip Sistemidir. ASP.NET Core MVC (.NET 10) ile geliştirilecek uygulama; klinik hizmetlerini, veteriner hekimleri ve uzmanlık alanlarını, evcil hayvanların muayene ve aşı geçmişini ve hayvan sahiplerinin randevularını yönetecektir.
+Bu proje, Sakarya Üniversitesi Web Programlama dersi (2026-2027 Güz dönemi) kapsamında geliştirilen bir Veteriner Kliniği Randevu ve Hasta Takip Sistemidir. ASP.NET Core MVC (.NET 10) ile geliştirilen uygulama; klinik hizmetlerini, veteriner hekimleri ve uzmanlık alanlarını, evcil hayvanların muayene ve aşı geçmişini ve hayvan sahiplerinin randevularını yönetir.
 
-Uygulama ayrıca REST API üzerinden raporlama sunacak ve bir yapay zekâ asistanının çağırabileceği araçları içeren bir MCP (Model Context Protocol) sunucusu barındıracaktır.
+Uygulama ayrıca REST API üzerinden hizmet, veteriner, randevu, aşı takvimi ve hizmet bazlı ciro raporu sunar; bir yapay zekâ istemcisinin çağırabileceği araçları içeren MCP (Model Context Protocol) sunucusu barındırır. Uygulama içindeki "Yapay Zekâ Asistanı" sayfası bu MCP sunucusuna bağlanan bir istemcidir.
 
 ## Kullanılacak Teknolojiler
 
@@ -29,7 +29,7 @@ Randevu: Üye hayvan, hizmet ve veteriner seçerek randevu alır. RandevuService
 
 Evcil hayvanlar: Üye yalnızca kendi hayvanlarını yönetir; URL'deki id değiştirilerek başkasının kaydına erişilemez.
 
-MCP sunucusu: 5 araç (2'si veri yazar), Bearer token ile korunur ve MVC ile aynı servis katmanını kullanır.
+MCP sunucusu: 7 araç (2'si veri yazar), Bearer token ile korunur ve MVC ile aynı servis katmanını kullanır.
 
 Doğrulama: Data annotation ile sunucu tarafı, jQuery Validation ile istemci tarafı doğrulama.
 
@@ -199,10 +199,15 @@ MCP uç noktası `/mcp` adresindedir (Streamable HTTP) ve Bearer token ister. To
 
 | Araç | Açıklama | Veri yazar |
 |---|---|---|
-| `uygun_saatler` | Veteriner, hizmet ve gün için boş randevu saatlerini listeler | Hayır |
-| `randevularim` | Üyenin kendi randevularını listeler | Hayır |
-| `randevu_olustur` | Üyenin kendi hayvanı için "Bekliyor" durumunda randevu oluşturur | Evet |
+| `hizmetler` | Klinik hizmetleri (süre ve ücret) | Hayır |
+| `hayvanlarim` | Üyenin kendi evcil hayvanları | Hayır |
+| `uygun_saatler(hizmetId, tarih, veterinerId?)` | Hizmet ve gün için boş randevu saatleri | Hayır |
+| `randevularim` | Üyenin kendi randevuları | Hayır |
+| `asi_takvimi(hayvanAdi)` | Hayvanın sonraki aşısı, geçmiş ve yaklaşan aşıları | Hayır |
+| `randevu_olustur` | Üyenin kendi hayvanı için "Bekliyor" randevu oluşturur | Evet |
 | `randevu_iptal` | Üyenin kendi randevusunu iptal eder | Evet |
+
+**Yapay Zekâ Asistanı sayfası** (`/Asistan`, giriş gerekir): tarayıcıdan `/mcp` adresine JSON-RPC ile bağlanır (`initialize`, `tools/list`, `tools/call`), araçları listeler, elle çağırma konsolu sunar ve Türkçe soruları kural tabanlı olarak doğru araca yönlendirir. Örnek: "Pamuk'un bir sonraki aşısı ne zaman?" sorusu `asi_takvimi({"hayvanAdi":"Pamuk"})` aracını çağırır. Claude Desktop, VS Code ya da MCP Inspector gibi bir istemci de aynı uca Bearer token ile bağlanabilir.
 
 ## Üye Kaydı, Aşı Takvimi ve Muayene Notu
 
@@ -229,4 +234,51 @@ JSON döner, entity yerine DTO kullanır. Giriş gerektiren uçlar çerez ya da 
 | `PUT /api/randevular/{id}/muayene-notu` | Admin, Veteriner | Muayene notu yazar | 204, 400, 403, 404, 409 |
 | `GET /api/asi-takvimi?gun=30` | Uye | Yaklaşan/geciken aşılar | 200, 400, 401 |
 
-MCP sunucusuna `asi_takvimi` aracı da eklenmiştir (toplam 5 araç).
+Ek uçlar:
+
+| Uç | Yetki | Açıklama | Kodlar |
+|---|---|---|---|
+| `GET /api/veterinerler/uygun?hizmetId=&tarih=` | Herkes | Hizmeti veren ve o gün müsait veterinerler | 200, 400, 404 |
+| `GET /api/asi-takvimi/hayvan/{hayvanAdi}` | Uye | Hayvanın aşı geçmişi ve yaklaşan aşıları | 200, 401, 404 |
+| `PUT /api/randevular/{id}` | Uye | Bekleyen randevuyu günceller | 204, 400, 404, 409 |
+| `DELETE /api/randevular/{id}` | Admin, Uye | Randevuyu siler (üye yalnızca reddedilen/iptal edileni) | 204, 403, 404, 409 |
+| `GET /api/raporlar/hizmet-ciro?baslangic=&bitis=` | Admin | Hizmet türüne göre randevu sayısı ve ciro (tamamlananlar) | 200, 400, 401, 403 |
+
+Örnek istek / yanıt:
+
+```
+GET /api/hizmetler/1
+200 OK
+{"id":1,"ad":"Genel Muayene","aciklama":"Genel sağlık kontrolü ve muayene.","sureDakika":30,"ucret":350}
+
+GET /api/hizmetler/999
+404 Not Found
+```
+
+## Ekran Görüntüleri
+
+Ana sayfa:
+
+![Ana sayfa](docs/ekran-goruntuleri/01-ana-sayfa.jpg)
+
+Aşı takvimi (geciken aşı işaretli):
+
+![Aşı takvimi](docs/ekran-goruntuleri/02-asi-takvimi.jpg)
+
+Randevu oluşturma (hizmet, veteriner ve saatler REST API'den yüklenir):
+
+![Randevu oluştur](docs/ekran-goruntuleri/03-randevu-olustur.jpg)
+
+MCP istemcisi (Yapay Zekâ Asistanı) araç çağırırken:
+
+![MCP asistan](docs/ekran-goruntuleri/04-mcp-asistan.jpg)
+
+REST API örnek çıktısı (`/api/hizmetler`):
+
+![REST API](docs/ekran-goruntuleri/05-rest-api-hizmetler.jpg)
+
+## Notlar
+
+- Uygulamayı `Development` ortamında çalıştırın (`dotnet run`); statik dosyalar bu ortamda sunulur.
+- Veritabanı boşsa açılışta örnek hizmetler, veterinerler ve çalışma saatleri eklenir.
+- Gizli bilgi repoya konmamıştır.
