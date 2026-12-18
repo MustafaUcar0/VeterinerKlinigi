@@ -62,6 +62,18 @@
     @if (uye)
     {
         <a asp-action="Index" class="btn btn-outline-secondary">Randevularıma Dön</a>
+        @if (Model.Durum == RandevuDurumu.Bekliyor)
+        {
+            <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                <i class="bi bi-pencil-square"></i> Düzenle
+            </a>
+        }
+        @if (Model.Durum is RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi)
+        {
+            <a asp-action="Sil" asp-route-id="@Model.Id" class="btn btn-outline-danger">
+                <i class="bi bi-trash"></i> Sil
+            </a>
+        }
         @if (Model.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
         {
             <form asp-action="Iptal" asp-route-id="@Model.Id" method="post"
@@ -73,6 +85,12 @@
     else if (yonetici)
     {
         <a asp-action="Yonetim" class="btn btn-outline-secondary">Listeye Dön</a>
+        @if (User.IsInRole(Roller.Admin))
+        {
+            <a asp-action="Sil" asp-route-id="@Model.Id" class="btn btn-outline-danger">
+                <i class="bi bi-trash"></i> Sil
+            </a>
+        }
         @if (Model.Durum == RandevuDurumu.Tamamlandi)
         {
             <a asp-controller="MuayeneNotu" asp-action="Yaz" asp-route-randevuId="@Model.Id" class="btn btn-primary">
