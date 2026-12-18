@@ -4,39 +4,45 @@
     ViewData["Title"] = "Giriş";
 }
 
-<div class="row justify-content-center">
-    <div class="col-sm-8 col-md-5 col-lg-4">
-        <div class="card">
-        <div class="card-body p-4">
-        <div class="text-center mb-4">
-            <span class="feature-icon mb-2"><i class="bi bi-box-arrow-in-right"></i></span>
-            <h1 class="h4 mb-1">Giriş Yap</h1>
-            <p class="text-muted small mb-0">Hesabınıza giriş yapın</p>
+<div class="row justify-content-center g-4 py-lg-3">
+    <div class="col-lg-5 d-none d-lg-block">
+        <div class="auth-side">
+            <div class="eyebrow mb-3" style="color:#e9a07c">Hoş geldiniz</div>
+            <h2 class="mb-3">Randevularınız ve aşı takvimi hesabınızda sizi bekliyor.</h2>
+            <ul>
+                <li>Üyeler: hayvanlarınızı, randevularınızı ve aşı geçmişini yönetin.</li>
+                <li>Veterinerler: kendi randevularınızı onaylayın, muayene notu girin.</li>
+                <li>Yöneticiler: klinik, hizmet ve veteriner kayıtlarını yönetin.</li>
+            </ul>
         </div>
-        <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    </div>
+    <div class="col-md-8 col-lg-5">
+        <div class="auth-card">
+            <h1 class="mb-1">Giriş yap</h1>
+            <p class="text-muted mb-4">E-posta ve şifrenizle devam edin.</p>
+            <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-            <div class="mb-3">
-                <label asp-for="Eposta" class="form-label"></label>
-                <input asp-for="Eposta" class="form-control" autocomplete="username" />
-                <span asp-validation-for="Eposta" class="text-danger"></span>
-            </div>
+                <div class="mb-3">
+                    <label asp-for="Eposta" class="form-label"></label>
+                    <input asp-for="Eposta" class="form-control" autocomplete="username" />
+                    <span asp-validation-for="Eposta" class="text-danger"></span>
+                </div>
 
-            <div class="mb-3">
-                <label asp-for="Sifre" class="form-label"></label>
-                <input asp-for="Sifre" class="form-control" autocomplete="current-password" />
-                <span asp-validation-for="Sifre" class="text-danger"></span>
-            </div>
+                <div class="mb-3">
+                    <label asp-for="Sifre" class="form-label"></label>
+                    <input asp-for="Sifre" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Sifre" class="text-danger"></span>
+                </div>
 
-            <div class="form-check mb-3">
-                <input asp-for="BeniHatirla" class="form-check-input" />
-                <label asp-for="BeniHatirla" class="form-check-label"></label>
-            </div>
+                <div class="form-check mb-4">
+                    <input asp-for="BeniHatirla" class="form-check-input" />
+                    <label asp-for="BeniHatirla" class="form-check-label"></label>
+                </div>
 
-            <button type="submit" class="btn btn-success w-100">Giriş Yap</button>
-        </form>
-        <p class="text-center small mt-3 mb-0">Hesabınız yok mu? <a asp-action="Register">Üye Ol</a></p>
-        </div>
+                <button type="submit" class="btn btn-success btn-lg w-100">Giriş yap</button>
+            </form>
+            <p class="text-center small mt-4 mb-0">Hesabınız yok mu? <a asp-action="Register" class="fw-semibold">Üye olun</a></p>
         </div>
     </div>
 </div>
