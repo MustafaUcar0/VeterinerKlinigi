@@ -145,7 +145,7 @@ app.MapPost("/api/kimlik/giris", async (GirisIstegi istek, SignInManager<Applica
 });
 
 // MCP ucu yetkilendirmeyle korunur: harici MCP istemcileri Bearer token, sitedeki
-// "Yapay Zekâ Asistanı" sayfası ise oturum çerezi ile bağlanır. Araçlar yalnızca
+// "MCP Asistanı" sayfası ise oturum çerezi ile bağlanır. Araçlar yalnızca
 // giriş yapmış kullanıcının kendi verisini döndürür.
 app.MapMcp("/mcp")
     .RequireAuthorization(politika => politika
