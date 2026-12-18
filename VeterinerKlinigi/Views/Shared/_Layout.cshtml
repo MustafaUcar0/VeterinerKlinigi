@@ -17,7 +17,7 @@
 }
 <body class="d-flex flex-column min-vh-100">
     <header>
-        <nav class="navbar navbar-expand-xl navbar-vet sticky-top">
+        <nav class="navbar navbar-expand-xxl navbar-vet sticky-top">
             <div class="container">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
                     <span class="brand-icon"><i class="bi bi-heart-pulse-fill"></i></span>Veteriner Kliniği
@@ -74,11 +74,11 @@
                             </li>
                         }
                     </ul>
-                    <ul class="navbar-nav align-items-xl-center gap-xl-1">
+                    <ul class="navbar-nav align-items-xxl-center gap-xxl-1">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <span class="user-chip me-xl-2"><i class="bi bi-person-circle"></i> @User.Identity.Name</span>
+                                <span class="user-chip me-xxl-2"><i class="bi bi-person-circle"></i> @User.Identity.Name</span>
                             </li>
                             <li class="nav-item">
                                 <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
@@ -92,7 +92,7 @@
                                 <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-success btn-sm ms-xl-1" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
+                                <a class="btn btn-success btn-sm ms-xxl-1" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
                             </li>
                         }
                     </ul>
