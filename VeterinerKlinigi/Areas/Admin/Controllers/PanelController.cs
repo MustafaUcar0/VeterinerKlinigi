@@ -26,6 +26,8 @@ public class PanelController : Controller
 
         var model = new PanelOzetViewModel
         {
+            KlinikSayisi = await _context.Klinikler.CountAsync(),
+            UzmanlikSayisi = await _context.UzmanlikAlanlari.CountAsync(),
             HizmetSayisi = await _context.Hizmetler.CountAsync(),
             VeterinerSayisi = await _context.Veterinerler.CountAsync(),
             BekleyenRandevuSayisi = await _context.Randevular
