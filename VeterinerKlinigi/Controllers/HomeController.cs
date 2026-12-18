@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
+using VeterinerKlinigi.Models.Enums;
 
 namespace VeterinerKlinigi.Controllers;
 
@@ -15,8 +16,17 @@ public class HomeController : Controller
         _context = context;
     }
 
-    public IActionResult Index()
+    // Karşılama sayfası: hizmetler ve veteriner kadrosu veritabanından listelenir
+    public async Task<IActionResult> Index()
     {
+        ViewBag.Hizmetler = await _context.Hizmetler.AsNoTracking()
+            .Where(h => h.Aktif).OrderBy(h => h.Ad).Take(6).ToListAsync();
+        ViewBag.Veterinerler = await _context.Veterinerler.AsNoTracking()
+            .Include(v => v.UzmanlikAlanlari)
+            .Where(v => v.Aktif).OrderBy(v => v.Ad).Take(4).ToListAsync();
+        ViewBag.HizmetSayisi = await _context.Hizmetler.CountAsync(h => h.Aktif);
+        ViewBag.VeterinerSayisi = await _context.Veterinerler.CountAsync(v => v.Aktif);
+        ViewBag.TamamlananRandevu = await _context.Randevular.CountAsync(r => r.Durum == RandevuDurumu.Tamamlandi);
         return View();
     }
 
