@@ -1,0 +1,91 @@
+@using VeterinerKlinigi.ViewModels
+@model RandevuDuzenleViewModel
+@{
+    ViewData["Title"] = "Randevuyu Düzenle";
+}
+
+<div class="page-header">
+    <h1 class="h3 mb-1">Randevuyu Düzenle</h1>
+    <p class="text-muted mb-0">Randevunun tarih ve saatini değiştirebilirsiniz; değişiklik sonrası randevu yeniden onaya gider.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card form-card">
+            <div class="card-body p-4">
+                <dl class="row mb-4">
+                    <dt class="col-sm-4">Evcil Hayvan</dt><dd class="col-sm-8">@Model.HayvanAdi</dd>
+                    <dt class="col-sm-4">Hizmet</dt><dd class="col-sm-8">@Model.HizmetAdi</dd>
+                    <dt class="col-sm-4">Veteriner</dt><dd class="col-sm-8">@Model.VeterinerAdi</dd>
+                </dl>
+
+                <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <input type="hidden" id="HizmetId" value="@Model.HizmetId" />
+                    <input type="hidden" id="VeterinerId" value="@Model.VeterinerId" />
+
+                    <div class="mb-3">
+                        <label asp-for="Tarih" class="form-label"></label>
+                        <input asp-for="Tarih" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                               value="@Model.Tarih?.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="Tarih" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Saat" class="form-label"></label>
+                        <select asp-for="Saat" class="form-select">
+                            @if (!string.IsNullOrEmpty(Model.Saat))
+                            {
+                                <option value="@Model.Saat" selected>@Model.Saat</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Saat" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="UyeNotu" class="form-label"></label>
+                        <textarea asp-for="UyeNotu" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="UyeNotu" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-success"><i class="bi bi-check2-circle"></i> Kaydet</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Uygun saatler REST API'den (GET /api/veterinerler/{id}/uygun-saatler) okunur
+        $(function () {
+            var $tarih = $('#Tarih'), $saat = $('#Saat');
+            var mevcutTarih = '@Model.MevcutTarih', mevcutSaat = '@Model.MevcutSaat';
+
+            function yukle() {
+                if (!$tarih.val()) return;
+                var secili = $saat.val();
+                $.getJSON('/api/veterinerler/' + $('#VeterinerId').val() + '/uygun-saatler',
+                    { hizmetId: $('#HizmetId').val(), tarih: $tarih.val() })
+                    .done(function (saatler) {
+                        // Randevunun kendi saati, kendi çakışması sayılmaz; aynı gün için listeye eklenir
+                        if ($tarih.val() === mevcutTarih && saatler.indexOf(mevcutSaat) < 0) saatler.push(mevcutSaat);
+                        saatler.sort();
+                        $saat.empty();
+                        if (!saatler.length) { $saat.append($('<option>').val('').text('Bu gün için uygun saat yok')); return; }
+                        saatler.forEach(function (s) { $saat.append($('<option>').val(s).text(s)); });
+                        if (saatler.indexOf(secili) >= 0) $saat.val(secili);
+                    })
+                    .fail(function (xhr) {
+                        $saat.empty().append($('<option>').val('').text(
+                            (xhr.responseJSON && xhr.responseJSON.hata) || 'Saatler alınamadı'));
+                    });
+            }
+
+            $tarih.on('change', yukle);
+            yukle();
+        });
+    </script>
+}
