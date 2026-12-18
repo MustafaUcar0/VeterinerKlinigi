@@ -91,6 +91,35 @@
     </div>
 </section>
 
+@{
+    var klinikler = (List<Klinik>)ViewBag.Klinikler;
+}
+@if (klinikler.Count > 0)
+{
+    <section class="mb-5">
+        <h2 class="section-title mb-1">Kliniklerimiz</h2>
+        <div class="section-sub mb-3">Her kliniğin kendi hizmetleri, hekimleri ve çalışma saatleri vardır</div>
+        <div class="row g-4">
+            @foreach (var k in klinikler)
+            {
+                <div class="col-md-6">
+                    <div class="card h-100 hover-lift">
+                        <div class="card-body p-4">
+                            <h5 class="card-title"><i class="bi bi-hospital text-success"></i> @k.Ad</h5>
+                            @if (!string.IsNullOrWhiteSpace(k.Aciklama)) { <p class="text-muted">@k.Aciklama</p> }
+                            <ul class="list-unstyled small mb-3">
+                                @if (!string.IsNullOrWhiteSpace(k.Adres)) { <li><i class="bi bi-geo-alt"></i> @k.Adres</li> }
+                                @if (!string.IsNullOrWhiteSpace(k.Telefon)) { <li><i class="bi bi-telephone"></i> @k.Telefon</li> }
+                            </ul>
+                            <a asp-controller="Home" asp-action="Hakkimizda" asp-fragment="klinik-@k.Id" class="btn btn-outline-success btn-sm">Çalışma saatleri</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
 <section class="mb-5">
     <div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
         <div>
@@ -110,7 +139,8 @@
                 <div class="col-md-6 col-lg-4">
                     <div class="card h-100 hover-lift">
                         <div class="card-body p-4 d-flex flex-column">
-                            <h5 class="card-title mb-2">@h.Ad</h5>
+                            <h5 class="card-title mb-1">@h.Ad</h5>
+                            <div class="small text-success mb-2"><i class="bi bi-hospital"></i> @h.Klinik?.Ad</div>
                             <p class="card-text text-muted flex-grow-1">@(string.IsNullOrWhiteSpace(h.Aciklama) ? "Uzman hekimlerimizle sunulan hizmet." : h.Aciklama)</p>
                             <div class="d-flex justify-content-between align-items-center mt-2">
                                 <span class="badge rounded-pill text-bg-light border"><i class="bi bi-clock"></i> @h.SureDakika dk</span>
@@ -150,23 +180,12 @@
         <div class="row g-4">
             @foreach (var v in veterinerler)
             {
-                var bas = string.Concat((v.Ad.Length > 0 ? v.Ad[0].ToString() : ""), (v.Soyad.Length > 0 ? v.Soyad[0].ToString() : ""));
                 <div class="col-sm-6 col-lg-3">
-                    <div class="card h-100 text-center hover-lift">
-                        <div class="card-body p-4">
-                            <span class="avatar mb-3">@bas</span>
-                            <h6 class="mb-1">@v.AdSoyad</h6>
-                            <div class="d-flex flex-wrap justify-content-center gap-1 mt-2">
-                                @foreach (var u in v.UzmanlikAlanlari)
-                                {
-                                    <span class="badge rounded-pill text-bg-success-subtle border border-success-subtle text-success-emphasis">@u.Ad</span>
-                                }
-                            </div>
-                        </div>
-                    </div>
+                    <partial name="_VeterinerKarti" model="v" />
                 </div>
             }
         </div>
+        <div class="mt-3"><a asp-controller="Home" asp-action="Ekibimiz" class="btn btn-outline-success btn-sm">Tüm ekibi ve uzmanlık alanlarını gör</a></div>
     </section>
 }
 

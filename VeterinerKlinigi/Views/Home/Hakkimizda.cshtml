@@ -1,4 +1,4 @@
-@model List<CalismaSaati>
+@model List<Klinik>
 @{
     ViewData["Title"] = "Hakkımızda";
     var gunAdlari = new Dictionary<DayOfWeek, string>
@@ -11,7 +11,7 @@
 
 <div class="page-header">
     <h1 class="h2">Hakkımızda</h1>
-    <p class="text-muted mb-0">Kliniğimiz, çalışma saatlerimiz ve bu projenin teknik altyapısı.</p>
+    <p class="text-muted mb-0">Kliniklerimiz, çalışma saatlerimiz ve bu projenin teknik altyapısı.</p>
 </div>
 
 <div class="row g-4">
@@ -20,7 +20,7 @@
             <div class="card-body p-4">
                 <h2 class="h5 mb-3"><i class="bi bi-hospital text-success"></i> Kliniğimiz</h2>
                 <p>
-                    Kliniğimiz muayene, aşılama, kısırlaştırma ve diş bakımı gibi hizmetleri uzman veteriner hekim kadrosuyla sunar.
+                    Kliniklerimiz muayene, aşılama, kısırlaştırma ve diş bakımı gibi hizmetleri uzman veteriner hekim kadrosuyla sunar.
                     Randevular, seçilen hizmetin süresine ve hekimin müsaitliğine göre planlanır; çakışan saatler sistem tarafından engellenir.
                 </p>
                 <h2 class="h5 mt-4 mb-3"><i class="bi bi-code-slash text-success"></i> Teknik altyapı</h2>
@@ -34,30 +34,39 @@
         </div>
     </div>
     <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <h2 class="h5 mb-3"><i class="bi bi-clock text-success"></i> Çalışma Saatleri</h2>
-                <table class="table table-sm mb-0">
-                    <tbody>
-                        @foreach (var c in Model)
-                        {
-                            <tr>
-                                <th scope="row" class="fw-semibold">@gunAdlari[c.Gun]</th>
-                                <td class="text-end">
-                                    @if (c.Kapali)
-                                    {
-                                        <span class="badge text-bg-secondary">Kapalı</span>
-                                    }
-                                    else
-                                    {
-                                        <span>@($"{c.AcilisSaati:HH\\:mm} - {c.KapanisSaati:HH\\:mm}")</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+        @foreach (var klinik in Model)
+        {
+            var saatler = klinik.CalismaSaatleri.OrderBy(c => c.Gun == DayOfWeek.Sunday ? 7 : (int)c.Gun).ToList();
+            <div class="card mb-4" id="klinik-@klinik.Id">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-1"><i class="bi bi-hospital text-success"></i> @klinik.Ad</h2>
+                    <div class="small text-muted mb-3">
+                        @klinik.Adres
+                        @if (!string.IsNullOrWhiteSpace(klinik.Telefon)) { <span> &middot; <i class="bi bi-telephone"></i> @klinik.Telefon</span> }
+                    </div>
+                    <h3 class="h6"><i class="bi bi-clock text-success"></i> Çalışma Saatleri</h3>
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            @foreach (var c in saatler)
+                            {
+                                <tr>
+                                    <th scope="row" class="fw-semibold">@gunAdlari[c.Gun]</th>
+                                    <td class="text-end">
+                                        @if (c.Kapali)
+                                        {
+                                            <span class="badge text-bg-secondary">Kapalı</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@($"{c.AcilisSaati:HH\\:mm} - {c.KapanisSaati:HH\\:mm}")</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
+        }
     </div>
 </div>
