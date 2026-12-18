@@ -4,9 +4,13 @@ namespace VeterinerKlinigi.Api;
 
 // REST API'nin döndürdüğü / aldığı veri sınıfları (entity'ler doğrudan dışarı verilmez)
 
-public record HizmetDto(int Id, string Ad, string? Aciklama, int SureDakika, decimal Ucret);
+public record KlinikDto(int Id, string Ad, string? Adres, string? Telefon, string? Eposta, string? Aciklama);
 
-public record VeterinerDto(int Id, string AdSoyad, string? Unvan, List<string> UzmanlikAlanlari, List<string> Hizmetler);
+public record CalismaSaatiDto(string Gun, string? Acilis, string? Kapanis, bool Kapali);
+
+public record HizmetDto(int Id, string Ad, string? Aciklama, int SureDakika, decimal Ucret, int KlinikId, string? KlinikAdi);
+
+public record VeterinerDto(int Id, string AdSoyad, string? Unvan, int KlinikId, string? KlinikAdi, List<string> UzmanlikAlanlari, List<string> Hizmetler);
 
 public record RandevuDto(int Id, int EvcilHayvanId, string? EvcilHayvanAdi, int HizmetId, string? HizmetAdi,
     int VeterinerId, string? VeterinerAdi, DateTime Baslangic, DateTime Bitis, string Durum,
