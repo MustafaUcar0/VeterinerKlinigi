@@ -32,6 +32,7 @@ public class VeterinerController : Controller
     {
         var veterinerler = await _context.Veterinerler
             .AsNoTracking()
+            .Include(v => v.Klinik)
             .Include(v => v.UzmanlikAlanlari)
             .Include(v => v.Hizmetler)
             .OrderBy(v => v.Ad).ThenBy(v => v.Soyad)
@@ -44,6 +45,7 @@ public class VeterinerController : Controller
     {
         var veteriner = await _context.Veterinerler
             .AsNoTracking()
+            .Include(v => v.Klinik)
             .Include(v => v.UzmanlikAlanlari)
             .Include(v => v.Hizmetler)
             .Include(v => v.Musaitlikler)
@@ -64,6 +66,7 @@ public class VeterinerController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VeterinerFormViewModel model)
     {
+        await KlinikKurallariniDenetleAsync(model);
         if (!ModelState.IsValid)
         {
             await SecenekleriDoldurAsync(model);
@@ -92,6 +95,7 @@ public class VeterinerController : Controller
         var model = new VeterinerFormViewModel
         {
             Id = veteriner.Id,
+            KlinikId = veteriner.KlinikId,
             Ad = veteriner.Ad,
             Soyad = veteriner.Soyad,
             Unvan = veteriner.Unvan,
@@ -118,6 +122,7 @@ public class VeterinerController : Controller
             .FirstOrDefaultAsync(v => v.Id == id);
         if (veteriner == null) return NotFound();
 
+        await KlinikKurallariniDenetleAsync(model);
         if (!ModelState.IsValid)
         {
             await SecenekleriDoldurAsync(model);
@@ -264,13 +269,42 @@ public class VeterinerController : Controller
         return RedirectToAction(nameof(Details), new { id = veterinerId });
     }
 
+    /// <summary>
+    /// Klinik mevcut olmalı ve seçilen hizmetlerin hepsi o kliniğe ait olmalıdır
+    /// (veteriner yalnızca çalıştığı kliniğin hizmetlerini verebilir).
+    /// </summary>
+    private async Task KlinikKurallariniDenetleAsync(VeterinerFormViewModel model)
+    {
+        if (!await _context.Klinikler.AnyAsync(k => k.Id == model.KlinikId))
+        {
+            ModelState.AddModelError(nameof(model.KlinikId), "Geçerli bir klinik seçiniz.");
+            return;
+        }
+
+        var baskaKlinik = await _context.Hizmetler
+            .Where(h => model.SeciliHizmetIdleri.Contains(h.Id) && h.KlinikId != model.KlinikId)
+            .Select(h => h.Ad)
+            .ToListAsync();
+        if (baskaKlinik.Count > 0)
+            ModelState.AddModelError(nameof(model.SeciliHizmetIdleri),
+                $"Şu hizmetler seçilen kliniğe ait değil: {string.Join(", ", baskaKlinik)}.");
+    }
+
     /// <summary>Formdaki hizmet ve uzmanlık listelerini doldurur.</summary>
     private async Task SecenekleriDoldurAsync(VeterinerFormViewModel model)
     {
-        model.Hizmetler = await _context.Hizmetler.AsNoTracking()
-            .OrderBy(h => h.Ad)
-            .Select(h => new SelectListItem(h.Ad, h.Id.ToString()))
+        model.Klinikler = await _context.Klinikler.AsNoTracking()
+            .OrderBy(k => k.Ad)
+            .Select(k => new SelectListItem(k.Ad, k.Id.ToString()))
             .ToListAsync();
+        var hizmetler = await _context.Hizmetler.AsNoTracking()
+            .Include(h => h.Klinik)
+            .OrderBy(h => h.Klinik!.Ad).ThenBy(h => h.Ad)
+            .ToListAsync();
+        model.Hizmetler = hizmetler
+            .Select(h => new SelectListItem($"{h.Klinik!.Ad} - {h.Ad}", h.Id.ToString()))
+            .ToList();
+        model.HizmetKlinikleri = hizmetler.ToDictionary(h => h.Id, h => h.KlinikId);
         model.UzmanlikAlanlari = await _context.UzmanlikAlanlari.AsNoTracking()
             .OrderBy(u => u.Ad)
             .Select(u => new SelectListItem(u.Ad, u.Id.ToString()))
@@ -280,6 +314,7 @@ public class VeterinerController : Controller
     /// <summary>Form verisini veteriner kaydına uygular (alanlar, hizmetler, uzmanlıklar).</summary>
     private async Task FormdanUygulaAsync(Veteriner veteriner, VeterinerFormViewModel model)
     {
+        veteriner.KlinikId = model.KlinikId;
         veteriner.Ad = model.Ad.Trim();
         veteriner.Soyad = model.Soyad.Trim();
         veteriner.Unvan = model.Unvan?.Trim();
