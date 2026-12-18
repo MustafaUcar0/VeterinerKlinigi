@@ -42,6 +42,20 @@ public class VeterinerlerApiController : ControllerBase
             .ToListAsync();
     }
 
+    /// <summary>Seçilen hizmeti veren veterinerleri ve belirtilen gün için boş saatlerini getirir.</summary>
+    // GET api/veterinerler/uygun?hizmetId=1&tarih=2026-12-21
+    [HttpGet("uygun")]
+    public async Task<ActionResult<List<UygunVeterinerDto>>> Uygun(int hizmetId, DateOnly tarih)
+    {
+        if (!await _db.Hizmetler.AnyAsync(h => h.Id == hizmetId && h.Aktif))
+            return NotFound(new HataDto("Hizmet bulunamadı."));
+        if (tarih < DateOnly.FromDateTime(DateTime.Today))
+            return BadRequest(new HataDto("Geçmiş bir tarih seçilemez."));
+
+        var liste = await _randevuService.UygunVeterinerleriGetirAsync(hizmetId, tarih);
+        return liste.Select(v => new UygunVeterinerDto(v.VeterinerId, v.AdSoyad, v.Unvan, v.Saatler)).ToList();
+    }
+
     // GET api/veterinerler/3
     [HttpGet("{id:int}")]
     public async Task<ActionResult<VeterinerDto>> Getir(int id)
