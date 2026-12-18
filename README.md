@@ -41,7 +41,7 @@ Veri güvenliği: Bağlantı dizesinde parola ve API anahtarı bulunmaz. Yetki k
 
 ### Veritabanı Modeli
 
-Veritabanı Entity Framework Core (code-first) ile oluşturulacaktır. Modeller `VeterinerKlinigi/Models` klasöründedir ve doğrulama kuralları data annotation'larla tanımlanmıştır.
+Veritabanı Entity Framework Core **Code First** yaklaşımıyla, SQLite üzerinde oluşturulur. Modeller `VeterinerKlinigi/Models` klasöründedir ve doğrulama kuralları data annotation'larla tanımlanmıştır. Kurulumun tamamı için aşağıdaki "Veritabanı" bölümüne bakın.
 
 | Tablo | Açıklama |
 |---|---|
@@ -174,13 +174,47 @@ erDiagram
 
 `CalismaSaati` tablosu kliniğin genel çalışma saatlerini tutar ve başka bir tabloya bağlı değildir.
 
+## Veritabanı
+
+**Teknoloji:** Entity Framework Core 10, Code First, SQLite. Şema elle yazılmaz; C# sınıflarından ve migration'lardan üretilir.
+
+| Ne | Nerede |
+|---|---|
+| Varlık sınıfları (tablolar) | `VeterinerKlinigi/Models` |
+| Veritabanı bağlamı, ilişkiler, silme davranışları, indeksler (Fluent API) | `VeterinerKlinigi/Data/ApplicationDbContext.cs` |
+| Migration'lar (şema geçmişi) | `VeterinerKlinigi/Migrations` (`IlkKurulum`, `KlinikEklendi`) |
+| Bağlantı dizesi | `VeterinerKlinigi/appsettings.json` → `ConnectionStrings:DefaultConnection` (`Data Source=VeterinerKlinigi.db`; parola yoktur) |
+| Veritabanı dosyası | Çalışma klasöründe `VeterinerKlinigi.db` (otomatik oluşur, `.gitignore` ile repoya girmez) |
+| Örnek veri (seed) | `Data/IdentitySeed.cs` (roller, admin), `Data/DemoVeriSeed.cs` (klinik, hizmet, uzmanlık, veteriner), `Data/CalismaSaatiSeed.cs` (çalışma saatleri) |
+
+**Nasıl çalışır:** `Program.cs` açılışta `Database.MigrateAsync()` çağırır. Veritabanı yoksa oluşturulur, bekleyen migration'lar uygulanır; ardından seed verileri yalnızca tablo boşsa eklenir (var olan veri ezilmez).
+
+**Modeldeki temel ilişkiler**
+
+- Klinik 1-N Hizmet, Veteriner ve CalismaSaati. Hizmet adı klinik içinde benzersizdir; klinik başına her gün için tek çalışma saati kaydı vardır.
+- Veteriner N-N UzmanlikAlani ve N-N Hizmet (`VeterinerUzmanliklari`, `VeterinerHizmetleri` birleştirme tabloları); Veteriner 1-N Musaitlik.
+- ApplicationUser (üye) 1-N EvcilHayvan; EvcilHayvan 1-N AsiKaydi ve 1-N Randevu.
+- Randevu, EvcilHayvan + Hizmet + Veteriner'e bağlanır ve 1-1 MuayeneNotu içerir.
+- Silme kuralları: Randevu geçmişi korunur (hayvan, hizmet, veteriner silinirken bağlı randevu varsa `Restrict`); müsaitlik, çalışma saati, aşı kaydı ve muayene notu bağlı olduğu kayıtla birlikte silinir (`Cascade`).
+- Sorgu performansı için indeksler: `Randevu(VeterinerId, BaslangicZamani)`, `Randevu(Durum)`, `AsiKaydi(SonrakiDozTarihi)`.
+- SQLite `decimal` desteklemediği için ücret ve kilo gibi alanlar `double` olarak saklanır (`ConfigureConventions`).
+
+**Komutlar** (`dotnet tool install --global dotnet-ef` gerekir; `VeterinerKlinigi` klasöründe çalıştırın)
+
+```
+dotnet ef migrations list                      # uygulanmış / bekleyen migration'lar
+dotnet ef migrations add YeniDegisiklik        # model değişince yeni migration üretir
+dotnet ef database update                      # migration'ları elle uygular (uygulama açılışta zaten uygular)
+```
+
+Veritabanını sıfırlamak için uygulamayı durdurup `VeterinerKlinigi.db` dosyasını silin; sonraki açılışta yeniden oluşturulur.
+
 ## Kurulum ve Çalıştırma
 
 1. Gereksinimler: .NET 10 SDK
 2. Projeyi klonlayın: git clone https://github.com/MustafaUcar0/VeterinerKlinigi.git
 3. VeterinerKlinigi klasörüne girin.
-4. `Migrations` klasörü yoksa ilk migration'ı oluşturun: `dotnet tool install --global dotnet-ef` ve ardından `dotnet ef migrations add IlkKurulum` (daha önce `dotnet run` ile `VeterinerKlinigi.db` oluştuysa bu dosyayı silin)
-5. Çalıştırın: `dotnet run`
+4. Çalıştırın: `dotnet run` (veritabanı açılışta migration'larla kendiliğinden oluşur; ayrı bir kurulum gerekmez)
 
 Uygulama açılışta bekleyen migration'ları uygular; rolleri, admin hesabını ve örnek klinikleri, hizmetleri, veterinerleri ve varsayılan klinik çalışma saatlerini (hafta içi 09:00-18:00, Cumartesi 10:00-14:00, Pazar kapalı) oluşturur.
 
