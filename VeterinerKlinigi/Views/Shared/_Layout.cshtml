@@ -6,7 +6,7 @@
     <title>@ViewData["Title"] - Veteriner Kliniği</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&display=swap" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -17,10 +17,10 @@
 }
 <body class="d-flex flex-column min-vh-100">
     <header>
-        <nav class="navbar navbar-expand-xxl navbar-vet sticky-top">
+        <nav class="navbar navbar-expand-xl navbar-vet sticky-top">
             <div class="container">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
-                    <span class="brand-icon"><i class="bi bi-heart-pulse-fill"></i></span>Veteriner Kliniği
+                    <i class="bi bi-suit-heart-fill brand-mark"></i>Veteriner Kliniği
                 </a>
                 <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu"
                         aria-controls="anaMenu" aria-expanded="false" aria-label="Menüyü aç/kapat">
@@ -40,34 +40,33 @@
                         @if (User.IsInRole(Roller.Uye))
                         {
                             <li class="nav-item">
-                                <a class="nav-link @(Aktif("EvcilHayvan"))" asp-area="" asp-controller="EvcilHayvan" asp-action="Index"><i class="bi bi-balloon-heart"></i> Hayvanlarım</a>
+                                <a class="nav-link @(Aktif("EvcilHayvan"))" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Hayvanlarım</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link @(Aktif("Randevu"))" asp-area="" asp-controller="Randevu" asp-action="Index"><i class="bi bi-calendar2-check"></i> Randevularım</a>
+                                <a class="nav-link @(Aktif("Randevu"))" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Create">Randevu Al</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link @(Aktif("AsiKaydi"))" asp-area="" asp-controller="AsiKaydi" asp-action="Index"><i class="bi bi-shield-plus"></i> Aşı Takvimi</a>
+                                <a class="nav-link @(Aktif("AsiKaydi"))" asp-area="" asp-controller="AsiKaydi" asp-action="Index">Aşı Takvimi</a>
                             </li>
                         }
                         @if (User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Veteriner))
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Yonetim"><i class="bi bi-calendar-check"></i> Randevu Yönetimi</a>
+                                <a class="nav-link" asp-area="" asp-controller="Randevu" asp-action="Yonetim">Randevu Yönetimi</a>
                             </li>
                         }
                         @if (User.IsInRole(Roller.Admin))
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-speedometer2"></i> Yönetim</a>
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Yönetim</a>
                                 <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Panel" asp-action="Index">Panel</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Panel" asp-action="Index">Yönetim paneli</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Klinik" asp-action="Index">Klinikler</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Klinik" asp-action="Create"><i class="bi bi-plus-lg"></i> Yeni klinik ekle</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Hizmet" asp-action="Index">Hizmetler</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Veteriner" asp-action="Index">Veterinerler</a></li>
-                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Uzmanlik" asp-action="Index">Uzmanlık Alanları</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Uzmanlik" asp-action="Index">Uzmanlık alanları</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Panel" asp-action="Raporlar">Raporlar</a></li>
                                 </ul>
                             </li>
@@ -75,20 +74,40 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link @(Aktif("Asistan"))" asp-area="" asp-controller="Asistan" asp-action="Index"><i class="bi bi-stars"></i> Yapay Zekâ Asistanı</a>
+                                <a class="nav-link @(Aktif("Asistan"))" asp-area="" asp-controller="Asistan" asp-action="Index">Asistan</a>
                             </li>
                         }
                     </ul>
-                    <ul class="navbar-nav align-items-xxl-center gap-xxl-1">
+                    <ul class="navbar-nav align-items-xl-center gap-xl-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item">
-                                <span class="user-chip me-xxl-2"><i class="bi bi-person-circle"></i> @User.Identity.Name</span>
-                            </li>
-                            <li class="nav-item">
-                                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
-                                    <button type="submit" class="btn btn-link nav-link"><i class="bi bi-box-arrow-right"></i> Çıkış</button>
-                                </form>
+                            @if (User.IsInRole(Roller.Uye))
+                            {
+                                <li class="nav-item">
+                                    <a class="btn btn-success btn-sm" asp-area="" asp-controller="Randevu" asp-action="Create">Randevu Al</a>
+                                </li>
+                            }
+                            @if (User.IsInRole(Roller.Admin))
+                            {
+                                <li class="nav-item">
+                                    <a class="btn btn-admin" asp-area="Admin" asp-controller="Panel" asp-action="Index"><i class="bi bi-speedometer2"></i> Yönetim Paneli</a>
+                                </li>
+                            }
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-person-circle"></i> @User.Identity.Name
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li class="px-3 py-1">
+                                        <span class="role-tag">@(User.IsInRole(Roller.Admin) ? "Yönetici" : User.IsInRole(Roller.Veteriner) ? "Veteriner" : "Üye")</span>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                            <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Çıkış yap</button>
+                                        </form>
+                                    </li>
+                                </ul>
                             </li>
                         }
                         else
@@ -97,7 +116,7 @@
                                 <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-success btn-sm ms-xxl-1" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
+                                <a class="btn btn-success btn-sm" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
                             </li>
                         }
                     </ul>
@@ -128,16 +147,16 @@
         <div class="container">
             <div class="row g-4 pb-4">
                 <div class="col-md-5">
-                    <div class="fs-5 fw-bold text-white mb-2"><i class="bi bi-heart-pulse-fill"></i> Veteriner Kliniği</div>
-                    <p class="small mb-0">Online randevu, aşı takibi ve muayene geçmişi tek yerde. Evcil dostlarınızın sağlığı için.</p>
+                    <div class="footer-brand mb-2">Veteriner Kliniği</div>
+                    <p class="small mb-0">Randevu, aşı takibi ve muayene geçmişi tek yerde. Evcil dostlarınızın sağlığı için.</p>
                 </div>
                 <div class="col-6 col-md-3">
                     <h6>Sayfalar</h6>
                     <ul class="list-unstyled small mb-0">
-                        <li><a asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Index">Ana sayfa</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Ekibimiz">Ekibimiz</a></li>
                         <li><a asp-area="" asp-controller="Home" asp-action="Hakkimizda">Hakkımızda</a></li>
-                        <li><a asp-area="" asp-controller="Randevu" asp-action="Create">Randevu Al</a></li>
-                        <li><a asp-area="" asp-controller="Asistan" asp-action="Index">Yapay Zekâ Asistanı</a></li>
+                        <li><a asp-area="" asp-controller="Randevu" asp-action="Create">Randevu al</a></li>
                     </ul>
                 </div>
                 <div class="col-6 col-md-4">

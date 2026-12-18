@@ -2,27 +2,25 @@
 @{
     var bas = string.Concat((Model.Ad.Length > 0 ? Model.Ad[0].ToString() : ""), (Model.Soyad.Length > 0 ? Model.Soyad[0].ToString() : ""));
 }
-<div class="card h-100 text-center hover-lift">
-    <div class="card-body p-4">
-        <span class="avatar mb-3">@bas</span>
-        <h6 class="mb-1">@Model.AdSoyad</h6>
-        @if (Model.Klinik != null)
+<article class="vet-card">
+    <span class="avatar">@bas</span>
+    <h3>@Model.AdSoyad</h3>
+    @if (Model.Klinik != null)
+    {
+        <div class="vet-clinic">@Model.Klinik.Ad</div>
+    }
+    <div class="mt-2">
+        @foreach (var u in Model.UzmanlikAlanlari.OrderBy(u => u.Ad))
         {
-            <div class="small text-muted"><i class="bi bi-hospital"></i> @Model.Klinik.Ad</div>
-        }
-        <div class="d-flex flex-wrap justify-content-center gap-1 mt-2">
-            @foreach (var u in Model.UzmanlikAlanlari.OrderBy(u => u.Ad))
-            {
-                <span class="badge rounded-pill text-bg-success-subtle border border-success-subtle text-success-emphasis">@u.Ad</span>
-            }
-        </div>
-        @if (!string.IsNullOrWhiteSpace(Model.Biyografi))
-        {
-            <p class="small text-muted mt-3 mb-0">@Model.Biyografi</p>
-        }
-        @if (Model.Hizmetler.Any())
-        {
-            <div class="small mt-3"><span class="fw-semibold">Hizmetler:</span> @string.Join(", ", Model.Hizmetler.Select(h => h.Ad).OrderBy(a => a))</div>
+            <span class="tag">@u.Ad</span>
         }
     </div>
-</div>
+    @if (!string.IsNullOrWhiteSpace(Model.Biyografi))
+    {
+        <p class="vet-bio">@Model.Biyografi</p>
+    }
+    @if (Model.Hizmetler.Any())
+    {
+        <div class="vet-services"><strong>Hizmetler:</strong> @string.Join(", ", Model.Hizmetler.Select(h => h.Ad).OrderBy(a => a))</div>
+    }
+</article>
