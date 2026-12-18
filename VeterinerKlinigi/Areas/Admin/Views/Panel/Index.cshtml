@@ -47,11 +47,16 @@
 </div>
 
 <div class="list-group">
-    <a asp-area="Admin" asp-controller="Hizmet" asp-action="Index" class="list-group-item list-group-item-action">
+    <a asp-area="Admin" asp-controller="Klinik" asp-action="Index" class="list-group-item list-group-item-action">
+        <i class="bi bi-hospital"></i> Klinikler (bilgiler ve çalışma saatleri)
+    </a>    <a asp-area="Admin" asp-controller="Hizmet" asp-action="Index" class="list-group-item list-group-item-action">
         <i class="bi bi-clipboard2-pulse"></i> Hizmetler (süre ve ücret)
     </a>
     <a asp-area="Admin" asp-controller="Veteriner" asp-action="Index" class="list-group-item list-group-item-action">
         <i class="bi bi-person-badge"></i> Veteriner hekimler (uzmanlık ve verdiği hizmetler)
+    </a>
+    <a asp-area="Admin" asp-controller="Uzmanlik" asp-action="Index" class="list-group-item list-group-item-action">
+        <i class="bi bi-award"></i> Uzmanlık alanları
     </a>
     <a asp-area="" asp-controller="Randevu" asp-action="Yonetim" class="list-group-item list-group-item-action">
         <i class="bi bi-calendar-check"></i> Randevu yönetimi
