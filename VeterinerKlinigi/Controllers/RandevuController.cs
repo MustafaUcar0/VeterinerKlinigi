@@ -133,6 +133,99 @@ public class RandevuController : Controller
         return Json(saatler.Where(s => s > DateTime.Now).Select(s => s.ToString("HH:mm")));
     }
 
+    // GET: Randevu/Duzenle/5  (üye, onay bekleyen kendi randevusunun zamanını değiştirir)
+    [Authorize(Roles = Roller.Uye)]
+    public async Task<IActionResult> Duzenle(int id)
+    {
+        var randevu = await _randevuService.GetirAsync(id, KullaniciId, false);
+        if (randevu?.EvcilHayvan?.SahipId != KullaniciId) return NotFound();
+
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            TempData["Hata"] = "Yalnızca onay bekleyen randevular düzenlenebilir.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return View(DuzenleModeli(randevu));
+    }
+
+    // POST: Randevu/Duzenle/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roller.Uye)]
+    public async Task<IActionResult> Duzenle(int id, RandevuDuzenleViewModel model)
+    {
+        var randevu = await _randevuService.GetirAsync(id, KullaniciId, false);
+        if (randevu?.EvcilHayvan?.SahipId != KullaniciId) return NotFound();
+
+        DateTime baslangic = default;
+        if (ModelState.IsValid)
+        {
+            if (!TimeSpan.TryParseExact(model.Saat, "hh\\:mm", CultureInfo.InvariantCulture, out var saat))
+                ModelState.AddModelError(nameof(model.Saat), "Geçersiz saat.");
+            else
+                baslangic = model.Tarih!.Value.Date + saat;
+        }
+
+        if (ModelState.IsValid)
+        {
+            var sonuc = await _randevuService.GuncelleAsync(id, KullaniciId, baslangic, model.UyeNotu);
+            if (sonuc.Basarili)
+            {
+                TempData["Basari"] = "Randevunuz güncellendi. Yeniden onay bekliyor.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            ModelState.AddModelError(string.Empty, sonuc.Hata ?? "Randevu güncellenemedi.");
+        }
+
+        var gorunum = DuzenleModeli(randevu);
+        gorunum.Tarih = model.Tarih;
+        gorunum.Saat = model.Saat;
+        gorunum.UyeNotu = model.UyeNotu;
+        return View(gorunum);
+    }
+
+    // GET: Randevu/Sil/5  (silme onay sayfası)
+    [Authorize(Roles = $"{Roller.Admin},{Roller.Uye}")]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var randevu = await _randevuService.GetirAsync(id, KullaniciId, AdminMi);
+        if (randevu is null) return NotFound();
+        if (!AdminMi && (randevu.EvcilHayvan?.SahipId != KullaniciId
+                         || randevu.Durum is not (RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi)))
+        {
+            TempData["Hata"] = "Yalnızca reddedilmiş ya da iptal edilmiş randevular silinebilir.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        return View(randevu);
+    }
+
+    // POST: Randevu/Sil/5
+    [HttpPost, ActionName("Sil")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = $"{Roller.Admin},{Roller.Uye}")]
+    public async Task<IActionResult> SilOnayla(int id)
+    {
+        var sonuc = await _randevuService.SilAsync(id, KullaniciId, AdminMi);
+        TempData[sonuc.Basarili ? "Basari" : "Hata"] = sonuc.Basarili ? "Randevu silindi." : sonuc.Hata;
+        return AdminMi ? RedirectToAction(nameof(Yonetim)) : RedirectToAction(nameof(Index));
+    }
+
+    private static RandevuDuzenleViewModel DuzenleModeli(Randevu r) => new()
+    {
+        Id = r.Id,
+        HayvanAdi = r.EvcilHayvan?.Ad,
+        HizmetId = r.HizmetId,
+        HizmetAdi = r.Hizmet?.Ad,
+        VeterinerId = r.VeterinerId,
+        VeterinerAdi = r.Veteriner?.AdSoyad,
+        Tarih = r.BaslangicZamani.Date,
+        Saat = r.BaslangicZamani.ToString("HH:mm"),
+        MevcutSaat = r.BaslangicZamani.ToString("HH:mm"),
+        MevcutTarih = r.BaslangicZamani.ToString("yyyy-MM-dd"),
+        UyeNotu = r.UyeNotu
+    };
+
     // POST: Randevu/Iptal/5  (üye kendi randevusunu iptal eder)
     [HttpPost]
     [ValidateAntiForgeryToken]
