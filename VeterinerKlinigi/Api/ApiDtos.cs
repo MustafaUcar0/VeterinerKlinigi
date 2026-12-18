@@ -15,6 +15,16 @@ public record RandevuDto(int Id, int EvcilHayvanId, string? EvcilHayvanAdi, int 
 public record AsiDto(int Id, int EvcilHayvanId, string? EvcilHayvanAdi, string AsiAdi,
     DateOnly UygulamaTarihi, DateOnly? SonrakiDozTarihi);
 
+public record UygunVeterinerDto(int VeterinerId, string AdSoyad, string? Unvan, List<string> UygunSaatler);
+
+public record HizmetRaporDto(int HizmetId, string HizmetAdi, int ToplamRandevu, int TamamlananRandevu,
+    int BekleyenRandevu, decimal Ciro);
+
+public record HizmetRaporuDto(DateOnly? Baslangic, DateOnly? Bitis, int ToplamRandevu, decimal ToplamCiro,
+    List<HizmetRaporDto> Hizmetler);
+
+public record AsiGecmisiDto(int EvcilHayvanId, string EvcilHayvanAdi, List<AsiDto> Gecmis, List<AsiDto> Yaklasan);
+
 public record MuayeneNotuDto(string Teshis, string? Tedavi, string? Recete, decimal? OlculenKilo);
 
 /// <summary>POST /api/randevular gövdesi.</summary>
@@ -29,6 +39,16 @@ public class RandevuOlusturIstegi
     [Range(1, int.MaxValue, ErrorMessage = "Veteriner seçiniz.")]
     public int VeterinerId { get; set; }
 
+    [Required(ErrorMessage = "Başlangıç zamanı zorunludur.")]
+    public DateTime? Baslangic { get; set; }
+
+    [StringLength(500, ErrorMessage = "Not en fazla {1} karakter olabilir.")]
+    public string? UyeNotu { get; set; }
+}
+
+/// <summary>PUT /api/randevular/{id} gövdesi (bekleyen randevunun zamanını değiştirir).</summary>
+public class RandevuGuncelleIstegi
+{
     [Required(ErrorMessage = "Başlangıç zamanı zorunludur.")]
     public DateTime? Baslangic { get; set; }
 
