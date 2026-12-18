@@ -92,24 +92,11 @@ var app = builder.Build();
 using (var kapsam = app.Services.CreateScope())
 {
     var db = kapsam.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if (db.Database.GetMigrations().Any())
-    {
-        await db.Database.MigrateAsync();
-        await IdentitySeed.BaslatAsync(kapsam.ServiceProvider, app.Configuration);
-        await DemoVeriSeed.BaslatAsync(db);
-        await CalismaSaatiSeed.BaslatAsync(db);
-    }
-    else
-    {
-        // Migration henüz oluşturulmadıysa uygulama yine de çalışsın diye tablolar doğrudan oluşturulur.
-        // Teslimden önce 'dotnet ef migrations add IlkKurulum' çalıştırılmalıdır (README'ye bakın).
-        app.Logger.LogWarning("Migration bulunamadı; veritabanı EnsureCreated ile oluşturuluyor. " +
-                              "Önce 'dotnet ef migrations add IlkKurulum' çalıştırın.");
-        await db.Database.EnsureCreatedAsync();
-        await IdentitySeed.BaslatAsync(kapsam.ServiceProvider, app.Configuration);
-        await DemoVeriSeed.BaslatAsync(db);
-        await CalismaSaatiSeed.BaslatAsync(db);
-    }
+    // Code First: veritabanı şeması Migrations klasöründeki migration'lardan oluşturulur / güncellenir.
+    await db.Database.MigrateAsync();
+    await IdentitySeed.BaslatAsync(kapsam.ServiceProvider, app.Configuration);
+    await DemoVeriSeed.BaslatAsync(db);
+    await CalismaSaatiSeed.BaslatAsync(db);
 }
 
 if (app.Environment.IsDevelopment())
