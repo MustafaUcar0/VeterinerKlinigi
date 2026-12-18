@@ -38,4 +38,7 @@ public class PanelController : Controller
 
         return View(model);
     }
+
+    // GET: Admin/Panel/Raporlar  (veriler REST API'den jQuery ile okunur)
+    public IActionResult Raporlar() => View();
 }
