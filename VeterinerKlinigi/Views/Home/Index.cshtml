@@ -1,37 +1,194 @@
+@using VeterinerKlinigi.Models
 @{
     ViewData["Title"] = "Ana Sayfa";
+    var hizmetler = (List<Hizmet>)ViewBag.Hizmetler;
+    var veterinerler = (List<Veteriner>)ViewBag.Veterinerler;
+    var girisYapti = User.Identity?.IsAuthenticated == true;
 }
 
-<section class="p-5 mb-4 bg-light rounded-3 border">
-    <h1 class="display-6 fw-semibold">Veteriner Kliniği</h1>
-    <p class="lead mb-0">
-        Evcil dostlarınız için online randevu alın, aşı takvimini takip edin ve muayene geçmişine kolayca ulaşın.
-    </p>
+<section class="hero mb-5">
+    <div class="hero-paws" aria-hidden="true">🐾</div>
+    <div class="row align-items-center g-4 position-relative">
+        <div class="col-lg-7">
+            <span class="hero-chip mb-3"><i class="bi bi-patch-check-fill"></i> Online randevu &middot; Aşı takibi &middot; Muayene geçmişi</span>
+            <h1 class="mb-3">Evcil dostlarınız için güvenilir veteriner bakımı</h1>
+            <p class="lead mb-4">
+                Hayvanınızı, hizmeti ve uygun hekimi seçin; müsait saatlerden size en uygununa saniyeler içinde randevu alın.
+                Aşı takvimini ve muayene notlarını tek yerden takip edin.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.IsInRole(Roller.Uye))
+                {
+                    <a asp-controller="Randevu" asp-action="Create" class="btn btn-accent btn-lg px-4"><i class="bi bi-calendar2-plus"></i> Randevu Al</a>
+                    <a asp-controller="AsiKaydi" asp-action="Index" class="btn btn-outline-light btn-lg px-4"><i class="bi bi-shield-plus"></i> Aşı Takvimim</a>
+                }
+                else if (!girisYapti)
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-accent btn-lg px-4"><i class="bi bi-person-plus"></i> Hemen Üye Ol</a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-lg px-4">Giriş Yap</a>
+                }
+                else
+                {
+                    <a asp-controller="Randevu" asp-action="Yonetim" class="btn btn-accent btn-lg px-4"><i class="bi bi-calendar-check"></i> Randevu Yönetimi</a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="hero-panel">
+                <div class="row text-center g-3">
+                    <div class="col-4">
+                        <div class="stat">@ViewBag.HizmetSayisi</div>
+                        <div class="stat-text">Hizmet</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat">@ViewBag.VeterinerSayisi</div>
+                        <div class="stat-text">Veteriner hekim</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat">@ViewBag.TamamlananRandevu</div>
+                        <div class="stat-text">Tamamlanan randevu</div>
+                    </div>
+                </div>
+                <hr class="border-light opacity-25 my-3" />
+                <div class="small d-flex align-items-start gap-2">
+                    <i class="bi bi-clock-history fs-5"></i>
+                    <div>Çalışma saatlerimizi <a asp-action="Hakkimizda" class="link-light fw-semibold">Hakkımızda</a> sayfasında görebilirsiniz.</div>
+                </div>
+            </div>
+        </div>
+    </div>
 </section>
 
-<div class="row g-4">
-    <div class="col-md-4">
-        <div class="card h-100 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title"><i class="bi bi-calendar-check text-success"></i> Online Randevu</h5>
-                <p class="card-text">Hayvanınızı, hizmeti ve veteriner hekimi seçin; uygun saatlerden size en uygununu belirleyin.</p>
+<section class="mb-5">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 hover-lift">
+                <div class="card-body p-4">
+                    <span class="feature-icon mb-3"><i class="bi bi-calendar-check"></i></span>
+                    <h5 class="card-title">Online Randevu</h5>
+                    <p class="card-text text-muted mb-0">Hekimin müsaitliği ve hizmet süresi otomatik hesaplanır; çakışan saatler size gösterilmez.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 hover-lift">
+                <div class="card-body p-4">
+                    <span class="feature-icon mb-3"><i class="bi bi-shield-plus"></i></span>
+                    <h5 class="card-title">Aşı Takibi</h5>
+                    <p class="card-text text-muted mb-0">Yapılan aşıları ve sonraki doz tarihlerini görün; geciken aşılar işaretlenir.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 hover-lift">
+                <div class="card-body p-4">
+                    <span class="feature-icon mb-3"><i class="bi bi-clipboard2-pulse"></i></span>
+                    <h5 class="card-title">Muayene Geçmişi</h5>
+                    <p class="card-text text-muted mb-0">Tamamlanan randevulara ait teşhis, tedavi ve reçete notlarına dilediğiniz zaman ulaşın.</p>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card h-100 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title"><i class="bi bi-shield-check text-success"></i> Aşı Takibi</h5>
-                <p class="card-text">Yapılan aşıları ve sonraki doz tarihlerini tek bir yerden görüntüleyin.</p>
-            </div>
+</section>
+
+<section class="mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+        <div>
+            <h2 class="section-title mb-1">Hizmetlerimiz</h2>
+            <div class="section-sub">Süre ve ücret bilgileriyle klinikte sunulan hizmetler</div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card h-100 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title"><i class="bi bi-clipboard2-pulse text-success"></i> Muayene Geçmişi</h5>
-                <p class="card-text">Tamamlanan randevulara ait veteriner muayene notlarına erişin.</p>
-            </div>
+    @if (hizmetler.Count == 0)
+    {
+        <div class="alert alert-info">Henüz tanımlı hizmet yok.</div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var h in hizmetler)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 hover-lift">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <h5 class="card-title mb-2">@h.Ad</h5>
+                            <p class="card-text text-muted flex-grow-1">@(string.IsNullOrWhiteSpace(h.Aciklama) ? "Uzman hekimlerimizle sunulan hizmet." : h.Aciklama)</p>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <span class="badge rounded-pill text-bg-light border"><i class="bi bi-clock"></i> @h.SureDakika dk</span>
+                                <span class="price-tag">@h.Ucret.ToString("N0") ₺</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<section class="mb-5">
+    <h2 class="section-title mb-4">Nasıl çalışır?</h2>
+    <div class="row g-4">
+        <div class="col-md-4 d-flex gap-3">
+            <span class="step-number flex-shrink-0">1</span>
+            <div><h6 class="mb-1">Üye olun, hayvanınızı ekleyin</h6><div class="text-muted small">Tür, ırk, doğum tarihi ve kilo bilgisiyle evcil hayvanlarınızı kaydedin.</div></div>
+        </div>
+        <div class="col-md-4 d-flex gap-3">
+            <span class="step-number flex-shrink-0">2</span>
+            <div><h6 class="mb-1">Hizmet ve hekimi seçin</h6><div class="text-muted small">Uygun saatler anında listelenir; randevunuz "Bekliyor" durumunda oluşur.</div></div>
+        </div>
+        <div class="col-md-4 d-flex gap-3">
+            <span class="step-number flex-shrink-0">3</span>
+            <div><h6 class="mb-1">Onay ve takip</h6><div class="text-muted small">Hekim onaylar; muayene sonrası notlar ve aşı takvimi hesabınızda görünür.</div></div>
         </div>
     </div>
-</div>
+</section>
+
+@if (veterinerler.Count > 0)
+{
+    <section class="mb-5">
+        <h2 class="section-title mb-1">Veteriner Ekibimiz</h2>
+        <div class="section-sub mb-3">Uzmanlık alanlarına göre görev yapan hekimlerimiz</div>
+        <div class="row g-4">
+            @foreach (var v in veterinerler)
+            {
+                var bas = string.Concat((v.Ad.Length > 0 ? v.Ad[0].ToString() : ""), (v.Soyad.Length > 0 ? v.Soyad[0].ToString() : ""));
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card h-100 text-center hover-lift">
+                        <div class="card-body p-4">
+                            <span class="avatar mb-3">@bas</span>
+                            <h6 class="mb-1">@v.AdSoyad</h6>
+                            <div class="d-flex flex-wrap justify-content-center gap-1 mt-2">
+                                @foreach (var u in v.UzmanlikAlanlari)
+                                {
+                                    <span class="badge rounded-pill text-bg-success-subtle border border-success-subtle text-success-emphasis">@u.Ad</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<section class="ai-banner mb-2">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+            <span class="hero-chip mb-2"><i class="bi bi-stars"></i> MCP ile yapay zekâ entegrasyonu</span>
+            <h2 class="h3 mb-2">Yapay zekâ asistanına sorun: “Pamuk'un bir sonraki aşısı ne zaman?”</h2>
+            <p class="mb-0 text-white-50">
+                Uygulamamız bir MCP sunucusu sunar. Claude Desktop ya da VS Code gibi asistanlar; uygun saatleri sorgulayabilir,
+                aşı takvimini okuyabilir ve sizin adınıza randevu oluşturabilir. Yalnızca kendi verilerinize erişirler.
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            @if (girisYapti)
+            {
+                <a asp-controller="Asistan" asp-action="Index" class="btn btn-accent btn-lg"><i class="bi bi-chat-dots"></i> Asistanı Dene</a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="btn btn-accent btn-lg">Giriş yapıp dene</a>
+            }
+        </div>
+    </div>
+</section>

@@ -9,21 +9,55 @@
     };
 }
 
-<h1 class="h3 mb-3">Hakkımızda</h1>
-<p>
-    Kliniğimiz muayene, aşılama, kısırlaştırma ve diş bakımı gibi hizmetleri uzman veteriner hekim kadrosuyla sunar.
-    Randevular, seçilen hizmetin süresine ve hekimin müsaitliğine göre planlanır.
-</p>
+<div class="page-header">
+    <h1 class="h2">Hakkımızda</h1>
+    <p class="text-muted mb-0">Kliniğimiz, çalışma saatlerimiz ve bu projenin teknik altyapısı.</p>
+</div>
 
-<h2 class="h5 mt-4">Çalışma Saatleri</h2>
-<table class="table table-sm w-auto">
-    <tbody>
-        @foreach (var c in Model)
-        {
-            <tr>
-                <th scope="row">@gunAdlari[c.Gun]</th>
-                <td>@(c.Kapali ? "Kapalı" : $"{c.AcilisSaati:HH\\:mm} - {c.KapanisSaati:HH\\:mm}")</td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3"><i class="bi bi-hospital text-success"></i> Kliniğimiz</h2>
+                <p>
+                    Kliniğimiz muayene, aşılama, kısırlaştırma ve diş bakımı gibi hizmetleri uzman veteriner hekim kadrosuyla sunar.
+                    Randevular, seçilen hizmetin süresine ve hekimin müsaitliğine göre planlanır; çakışan saatler sistem tarafından engellenir.
+                </p>
+                <h2 class="h5 mt-4 mb-3"><i class="bi bi-code-slash text-success"></i> Teknik altyapı</h2>
+                <ul class="mb-0">
+                    <li>ASP.NET Core MVC (.NET 10), C#, Entity Framework Core (Code First + Migration), SQLite</li>
+                    <li>ASP.NET Core Identity ile rol bazlı yetkilendirme (Admin, Veteriner, Üye)</li>
+                    <li>REST API (DTO + LINQ) ve MCP sunucusu; MVC, API ve MCP aynı servis katmanını kullanır</li>
+                    <li>Bootstrap 5, jQuery, istemci ve sunucu tarafı doğrulama</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3"><i class="bi bi-clock text-success"></i> Çalışma Saatleri</h2>
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            <tr>
+                                <th scope="row" class="fw-semibold">@gunAdlari[c.Gun]</th>
+                                <td class="text-end">
+                                    @if (c.Kapali)
+                                    {
+                                        <span class="badge text-bg-secondary">Kapalı</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@($"{c.AcilisSaati:HH\\:mm} - {c.KapanisSaati:HH\\:mm}")</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
