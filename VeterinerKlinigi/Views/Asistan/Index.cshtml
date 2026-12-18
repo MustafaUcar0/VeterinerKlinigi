@@ -1,0 +1,318 @@
+@{
+    ViewData["Title"] = "Yapay Zekâ Asistanı";
+}
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-stars text-success"></i> Yapay Zekâ Asistanı</h1>
+        <p class="text-muted mb-0">
+            Bu sayfa, klinik uygulamasının <strong>MCP (Model Context Protocol)</strong> sunucusuna bağlanan bir istemcidir.
+            Sorduğunuz her şey için arka planda MCP aracı çağrılır; yalnızca <em>sizin</em> verileriniz döner.
+        </p>
+    </div>
+    <span class="badge rounded-pill text-bg-success-subtle border border-success-subtle px-3 py-2" id="baglantiDurumu">
+        <i class="bi bi-plug"></i> Bağlanıyor...
+    </span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card form-card h-100">
+            <div class="card-header bg-transparent fw-semibold"><i class="bi bi-chat-dots"></i> Sohbet</div>
+            <div class="card-body d-flex flex-column">
+                <div id="sohbet" class="chat-box flex-grow-1 mb-3" aria-live="polite"></div>
+
+                <div class="d-flex flex-wrap gap-2 mb-3" id="hizliSorular">
+                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill" data-soru="Hayvanlarımı listele">Hayvanlarım</button>
+                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill" data-soru="Randevularımı göster">Randevularım</button>
+                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill" data-soru="Hizmetleri ve ücretleri göster">Hizmetler</button>
+                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill" data-soru="Genel Muayene için yarın uygun saatler neler?">Uygun saatler</button>
+                </div>
+
+                <form id="soruFormu" class="input-group">
+                    <input type="text" id="soru" class="form-control" autocomplete="off"
+                           placeholder="Örnek: Pamuk'un bir sonraki aşısı ne zaman?" maxlength="200" />
+                    <button class="btn btn-success" type="submit"><i class="bi bi-send"></i> Sor</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card form-card mb-4">
+            <div class="card-header bg-transparent fw-semibold"><i class="bi bi-tools"></i> MCP Araç Konsolu</div>
+            <div class="card-body">
+                <label class="form-label small text-muted" for="aracSec">Araç</label>
+                <select id="aracSec" class="form-select mb-2"></select>
+                <p class="small text-muted mb-2" id="aracAciklama"></p>
+                <label class="form-label small text-muted" for="aracArgs">Parametreler (JSON)</label>
+                <textarea id="aracArgs" class="form-control font-monospace small mb-2" rows="3">{}</textarea>
+                <button type="button" class="btn btn-outline-success btn-sm" id="aracCagir">
+                    <i class="bi bi-play-fill"></i> Aracı çağır
+                </button>
+                <pre id="aracCiktisi" class="json-box mt-3 mb-0" hidden></pre>
+            </div>
+        </div>
+
+        <div class="card form-card">
+            <div class="card-body small">
+                <h2 class="h6"><i class="bi bi-info-circle"></i> Gerçek yapay zekâ asistanı ile bağlantı</h2>
+                <p class="mb-2">
+                    Claude Desktop, VS Code ya da MCP Inspector gibi istemciler aynı araçlara
+                    <code>@(Context.Request.Scheme)://@(Context.Request.Host)/mcp</code> adresinden,
+                    <code>Authorization: Bearer &lt;token&gt;</code> başlığıyla bağlanır.
+                    Token, <code>POST /api/kimlik/giris</code> ucundan alınır.
+                </p>
+                <p class="mb-0 text-muted">
+                    Buradaki sohbet kutusu kural tabanlıdır: sorunuzdaki anahtar sözcüklere göre doğru MCP aracını seçer.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var MCP_URL = '/mcp';
+            var sayac = 0;
+            var araclar = [];
+            var $sohbet = $('#sohbet');
+
+            // ---------- MCP istemcisi (JSON-RPC 2.0, Streamable HTTP) ----------
+            function cevabiAyikla(metin) {
+                metin = (metin || '').trim();
+                var json;
+                if (metin.charAt(0) === '{') {
+                    json = JSON.parse(metin);
+                } else {
+                    // Sunucu "text/event-stream" dönerse: "data: {...}" satırları
+                    var satirlar = metin.split(/\r?\n/).filter(function (l) { return l.indexOf('data:') === 0; });
+                    if (!satirlar.length) throw new Error('MCP sunucusundan geçerli yanıt alınamadı.');
+                    json = JSON.parse(satirlar[satirlar.length - 1].substring(5).trim());
+                }
+                if (json.error) throw new Error(json.error.message || 'MCP hatası');
+                return json.result;
+            }
+
+            function mcp(method, params) {
+                return fetch(MCP_URL, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
+                    body: JSON.stringify({ jsonrpc: '2.0', id: ++sayac, method: method, params: params || {} })
+                }).then(function (r) {
+                    if (r.status === 401 || r.status === 403) throw new Error('Bu sayfayı kullanmak için giriş yapmalısınız.');
+                    return r.text().then(function (t) {
+                        if (!r.ok) throw new Error('MCP isteği başarısız (' + r.status + ').');
+                        return cevabiAyikla(t);
+                    });
+                });
+            }
+
+            function aracCagir(ad, args) {
+                return mcp('tools/call', { name: ad, arguments: args || {} }).then(function (sonuc) {
+                    var metin = (sonuc.content && sonuc.content.length) ? sonuc.content[0].text : '{}';
+                    var veri;
+                    try { veri = JSON.parse(metin); } catch (e) { veri = { basarili: false, hata: metin }; }
+                    return veri;
+                });
+            }
+
+            // ---------- Arayüz yardımcıları ----------
+            function mesajEkle(rol, metin, arac, veri) {
+                var $m = $('<div>').addClass('chat-msg ' + rol);
+                $('<div>').addClass('chat-bubble').text(metin).appendTo($m);
+                if (arac) {
+                    var $d = $('<details>').addClass('chat-tool');
+                    $('<summary>').html('<i class="bi bi-wrench-adjustable"></i> ').append(
+                        $('<span>').text('MCP aracı: ' + arac.ad + '(' + JSON.stringify(arac.args) + ')')).appendTo($d);
+                    $('<pre>').addClass('json-box').text(JSON.stringify(veri, null, 2)).appendTo($d);
+                    $d.appendTo($m);
+                }
+                $sohbet.append($m);
+                $sohbet.scrollTop($sohbet[0].scrollHeight);
+            }
+
+            function tarihYaz(iso) {
+                var d = new Date(iso + 'T00:00:00');
+                return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+            }
+
+            function gunFarki(iso) {
+                var bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+                return Math.round((new Date(iso + 'T00:00:00') - bugun) / 86400000);
+            }
+
+            function yyyyMMdd(d) {
+                var a = d.getMonth() + 1, g = d.getDate();
+                return d.getFullYear() + '-' + (a < 10 ? '0' : '') + a + '-' + (g < 10 ? '0' : '') + g;
+            }
+
+            function kucuk(s) { return (s || '').toLocaleLowerCase('tr-TR'); }
+
+            // ---------- Doğal dil -> MCP aracı (kural tabanlı) ----------
+            var onbellek = {};
+            function once(ad) {
+                if (onbellek[ad]) return $.Deferred().resolve(onbellek[ad]).promise();
+                return aracCagir(ad, {}).then(function (v) { onbellek[ad] = v; return v; });
+            }
+
+            function sor(metin) {
+                var k = kucuk(metin);
+
+                if (/aşı/.test(k)) {
+                    return aracCagir('hayvanlarim', {}).then(function (h) {
+                        var hayvanlar = h.hayvanlar || [];
+                        var secilen = hayvanlar.filter(function (x) { return k.indexOf(kucuk(x.ad)) >= 0; })[0];
+                        if (!secilen && hayvanlar.length === 1) secilen = hayvanlar[0];
+                        if (!secilen) {
+                            return { yanit: hayvanlar.length
+                                ? 'Hangi hayvanınızın aşısını soruyorsunuz? Kayıtlı hayvanlarınız: ' + hayvanlar.map(function (x) { return x.ad; }).join(', ') + '.'
+                                : 'Kayıtlı evcil hayvanınız yok. Önce "Evcil Hayvanlarım" bölümünden bir hayvan ekleyin.' };
+                        }
+                        var args = { hayvanAdi: secilen.ad };
+                        return aracCagir('asi_takvimi', args).then(function (v) {
+                            var yanit;
+                            if (!v.basarili) yanit = v.hata;
+                            else if (!v.sonrakiAsi) yanit = v.hayvan + ' için planlanmış bir sonraki aşı kaydı yok.';
+                            else {
+                                var fark = gunFarki(v.sonrakiAsi.tarih);
+                                yanit = v.hayvan + ' için bir sonraki aşı: ' + v.sonrakiAsi.asi + ' — ' + tarihYaz(v.sonrakiAsi.tarih) +
+                                    (v.sonrakiAsi.gecikmis ? ' (gecikmiş, ' + Math.abs(fark) + ' gün önce)' :
+                                        fark === 0 ? ' (bugün)' : ' (' + fark + ' gün sonra)') + '.';
+                                if (v.gecmis && v.gecmis.length)
+                                    yanit += ' Yapılan aşılar: ' + v.gecmis.map(function (a) { return a.asi + ' (' + tarihYaz(a.tarih) + ')'; }).join(', ') + '.';
+                            }
+                            return { yanit: yanit, arac: { ad: 'asi_takvimi', args: args }, veri: v };
+                        });
+                    });
+                }
+
+                if (/randevu/.test(k) && /(uygun|boş|saat|hekim)/.test(k) === false) {
+                    return aracCagir('randevularim', {}).then(function (v) {
+                        var yanit = !v.basarili ? v.hata :
+                            !v.randevular.length ? 'Henüz randevunuz yok.' :
+                            'Randevularınız: ' + v.randevular.map(function (r) {
+                                return '#' + r.id + ' ' + r.baslangic + ' (' + r.durum + ')';
+                            }).join('; ') + '.';
+                        return { yanit: yanit, arac: { ad: 'randevularim', args: {} }, veri: v };
+                    });
+                }
+
+                if (/(uygun|boş|saat)/.test(k)) {
+                    return once('hizmetler').then(function (hz) {
+                        var liste = hz.hizmetler || [];
+                        var hizmet = liste.filter(function (x) { return k.indexOf(kucuk(x.ad)) >= 0; })[0] || liste[0];
+                        if (!hizmet) return { yanit: 'Tanımlı hizmet bulunamadı.' };
+                        var gun = new Date(); gun.setDate(gun.getDate() + 1);
+                        var iso = k.match(/(\d{4})-(\d{2})-(\d{2})/);
+                        var tr = k.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+                        if (iso) gun = new Date(iso[1], iso[2] - 1, iso[3]);
+                        else if (tr) gun = new Date(tr[3], tr[2] - 1, tr[1]);
+                        else if (/bugün/.test(k)) gun = new Date();
+                        var args = { hizmetId: hizmet.id, tarih: yyyyMMdd(gun) };
+                        return aracCagir('uygun_saatler', args).then(function (v) {
+                            var yanit = !v.basarili ? v.hata :
+                                hizmet.ad + ' için ' + tarihYaz(v.tarih) + ' tarihinde uygun saatler: ' +
+                                v.veterinerler.map(function (x) {
+                                    return x.ad + ' → ' + (x.saatler.length ? x.saatler.slice(0, 8).join(', ') + (x.saatler.length > 8 ? ' ...' : '') : 'boş saat yok');
+                                }).join('; ') + '.';
+                            return { yanit: yanit, arac: { ad: 'uygun_saatler', args: args }, veri: v };
+                        });
+                    });
+                }
+
+                if (/(hizmet|fiyat|ücret|ucret)/.test(k)) {
+                    return aracCagir('hizmetler', {}).then(function (v) {
+                        var yanit = v.basarili ? 'Hizmetlerimiz: ' + v.hizmetler.map(function (x) {
+                            return x.ad + ' (' + x.sureDakika + ' dk, ' + x.ucret + ' TL)';
+                        }).join('; ') + '.' : v.hata;
+                        return { yanit: yanit, arac: { ad: 'hizmetler', args: {} }, veri: v };
+                    });
+                }
+
+                if (/hayvan/.test(k)) {
+                    return aracCagir('hayvanlarim', {}).then(function (v) {
+                        var yanit = !v.basarili ? v.hata : !v.hayvanlar.length ? 'Kayıtlı evcil hayvanınız yok.' :
+                            'Evcil hayvanlarınız: ' + v.hayvanlar.map(function (x) { return x.ad + ' (' + x.tur + (x.irk ? ', ' + x.irk : '') + ')'; }).join('; ') + '.';
+                        return { yanit: yanit, arac: { ad: 'hayvanlarim', args: {} }, veri: v };
+                    });
+                }
+
+                return $.Deferred().resolve({
+                    yanit: 'Şunları sorabilirsiniz: "Pamuk\'un bir sonraki aşısı ne zaman?", "Randevularımı göster", ' +
+                           '"Genel Muayene için yarın uygun saatler neler?", "Hizmetleri göster", "Hayvanlarımı listele".'
+                }).promise();
+            }
+
+            function sorGonder(metin) {
+                metin = $.trim(metin);
+                if (!metin) return;
+                mesajEkle('kullanici', metin);
+                $('#soru').val('');
+                $.when(sor(metin)).then(function (s) {
+                    mesajEkle('asistan', s.yanit, s.arac, s.veri);
+                }, function (e) {
+                    mesajEkle('asistan', 'Bir sorun oluştu: ' + (e && e.message ? e.message : e));
+                });
+            }
+
+            $('#soruFormu').on('submit', function (e) { e.preventDefault(); sorGonder($('#soru').val()); });
+            $('#hizliSorular').on('click', 'button', function () { sorGonder($(this).data('soru')); });
+
+            // ---------- Araç konsolu ----------
+            function ornekArgumanlar(arac) {
+                var ozellikler = (arac.inputSchema && arac.inputSchema.properties) || {};
+                var ornek = {};
+                Object.keys(ozellikler).forEach(function (ad) {
+                    var t = ozellikler[ad].type;
+                    t = $.isArray(t) ? t[0] : t;
+                    ornek[ad] = t === 'integer' || t === 'number' ? 1 : t === 'boolean' ? false : '';
+                });
+                return JSON.stringify(ornek, null, 2);
+            }
+
+            function aracSecildi() {
+                var arac = araclar.filter(function (a) { return a.name === $('#aracSec').val(); })[0];
+                if (!arac) return;
+                $('#aracAciklama').text(arac.description || '');
+                $('#aracArgs').val(ornekArgumanlar(arac));
+                $('#aracCiktisi').prop('hidden', true);
+            }
+
+            $('#aracSec').on('change', aracSecildi);
+            $('#aracCagir').on('click', function () {
+                var args;
+                try { args = JSON.parse($('#aracArgs').val() || '{}'); }
+                catch (e) { $('#aracCiktisi').prop('hidden', false).text('Geçersiz JSON: ' + e.message); return; }
+                aracCagir($('#aracSec').val(), args).then(function (v) {
+                    $('#aracCiktisi').prop('hidden', false).text(JSON.stringify(v, null, 2));
+                }, function (e) {
+                    $('#aracCiktisi').prop('hidden', false).text('Hata: ' + e.message);
+                });
+            });
+
+            // ---------- Başlangıç: initialize + tools/list ----------
+            mcp('initialize', {
+                protocolVersion: '2025-03-26',
+                capabilities: {},
+                clientInfo: { name: 'veteriner-klinigi-web-istemcisi', version: '1.0' }
+            }).catch(function () { /* durumsuz sunucuda initialize zorunlu değildir */ })
+              .then(function () { return mcp('tools/list', {}); })
+              .then(function (sonuc) {
+                  araclar = sonuc.tools || [];
+                  araclar.forEach(function (a) { $('#aracSec').append($('<option>').val(a.name).text(a.name)); });
+                  aracSecildi();
+                  $('#baglantiDurumu').html('<i class="bi bi-plug-fill"></i> MCP bağlı · ' + araclar.length + ' araç');
+                  mesajEkle('asistan', 'Merhaba! Klinik MCP sunucusuna bağlandım (' + araclar.length +
+                      ' araç: ' + araclar.map(function (a) { return a.name; }).join(', ') +
+                      '). Evcil hayvanlarınızın aşıları, randevularınız ve uygun saatler hakkında soru sorabilirsiniz.');
+              })
+              .catch(function (e) {
+                  $('#baglantiDurumu').removeClass('text-bg-success-subtle border-success-subtle').addClass('text-bg-danger').text('Bağlanamadı');
+                  mesajEkle('asistan', 'MCP sunucusuna bağlanılamadı: ' + e.message);
+              });
+        });
+    </script>
+}
