@@ -30,7 +30,7 @@ public class RandevuMcpAraclari(IRandevuService randevuServisi, IHttpContextAcce
 
   private static string Hata(string mesaj) => Json(new { basarili = false, hata = mesaj });
 
-  [McpServerTool(Name = "hizmetler"), Description("Klinikte verilen hizmetleri (numara, ad, süre, ücret) listeler. Diğer araçlar için hizmet numarasını buradan öğrenin.")]
+  [McpServerTool(Name = "hizmetler"), Description("Kliniklerde verilen hizmetleri (numara, klinik, ad, süre, ücret) listeler. Diğer araçlar için hizmet numarasını buradan öğrenin.")]
   public async Task<string> Hizmetler()
   {
     if (KullaniciId() is null) return Hata("Bu aracı kullanmak için giriş yapılmalıdır.");
@@ -38,7 +38,7 @@ public class RandevuMcpAraclari(IRandevuService randevuServisi, IHttpContextAcce
     return Json(new
                 {
                   basarili = true,
-                  hizmetler = hizmetler.Select(h => new { h.Id, h.Ad, sureDakika = h.SureDakika, ucret = h.Ucret })
+                  hizmetler = hizmetler.Select(h => new { h.Id, h.Ad, klinikId = h.KlinikId, klinik = h.Klinik?.Ad, sureDakika = h.SureDakika, ucret = h.Ucret })
                 });
   }
 
