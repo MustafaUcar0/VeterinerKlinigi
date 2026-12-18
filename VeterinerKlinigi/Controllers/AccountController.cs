@@ -81,9 +81,18 @@ public class AccountController : Controller
         if (sonuc.Succeeded)
         {
             // Yalnızca site içi adrese dönülür (açık yönlendirme engellenir)
-            return Url.IsLocalUrl(returnUrl)
-                ? LocalRedirect(returnUrl)
-                : RedirectToAction("Index", "Home");
+            if (Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
+
+            // Rolüne göre ilk sayfa: yönetici panele, veteriner randevu yönetimine, üye ana sayfaya
+            var kullanici = await _kullaniciYoneticisi.FindByEmailAsync(model.Eposta);
+            if (kullanici != null)
+            {
+                if (await _kullaniciYoneticisi.IsInRoleAsync(kullanici, Roller.Admin))
+                    return RedirectToAction("Index", "Panel", new { area = "Admin" });
+                if (await _kullaniciYoneticisi.IsInRoleAsync(kullanici, Roller.Veteriner))
+                    return RedirectToAction("Yonetim", "Randevu");
+            }
+            return RedirectToAction("Index", "Home");
         }
 
         ModelState.AddModelError(string.Empty, sonuc.IsLockedOut
